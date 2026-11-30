@@ -23,11 +23,11 @@ return new class extends Migration
             // $table->string('vehicle_reg_no', 50)->index()->comment("Vehicle registration number");
             // $table->string('vehicle_paper_no', 50)->nullable()->comment("Vehicle registration number paper");
             $table->unsignedBigInteger('registered_vehicle_id')->index();
-            $table->string('driver_id_no', 50)->comment("Driver identity card ex: driver license");
+            $table->string('driver_id_no', 50)->nullable()->comment("Driver identity card ex: driver license");
             $table->string('driver_name', 100);
-            $table->string('driver_phone_no', 20);
-            $table->timestamp('arrival_time_at_fty')->index()->nullable()->comment("Time arrived in factory to loading / unloading");
-            $table->timestamp('depart_time_from_fty')->index()->nullable()->comment("Time depart from factory to export");
+            $table->string('driver_phone_no', 20)->nullable();
+            $table->timestamp('arrival_time')->index()->nullable()->comment("Time arrived at company to loading / unloading");
+            $table->timestamp('depart_time')->index()->nullable()->comment("Time depart from company to export");
             $table->timestamp('eta_to_dest')->nullable()->comment("Estimation time to destination harbour / airport, with flag use ETA");
             $table->timestamp('ata_to_dest')->nullable()->comment("Actual time arrived at destination harbour / airport, with flag use ATA");
             $table->timestamp('duration_start')->nullable()->comment('with flag use duration');

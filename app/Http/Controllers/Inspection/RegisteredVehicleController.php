@@ -5,13 +5,10 @@ namespace App\Http\Controllers\Inspection;
 use App\Data\Inspection\RegisteredVehicleCreateData;
 use App\Data\Inspection\RegisteredVehicleUpdateData;
 use App\Enums\CacheKey;
-use App\Enums\InspectionType;
 use App\Enums\VehicleOwnership;
 use App\Helpers\GeneralHelper;
 use App\Http\Controllers\Controller;
-use App\Models\Inspection\InspectionVehicleForm;
 use App\Models\Inspection\RegisteredVehicle;
-use App\Models\Inspection\VehicleInspection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -133,13 +130,14 @@ class RegisteredVehicleController extends Controller
             GeneralHelper::removeCaches(CacheKey::REGISTERED_VEHICLE->value);
 
             // set toast
-            Session::flash('toast', [
-                'variant' => 'success',
-                'title' => 'Success',
-                'message' => "Data successfully created.",
-            ]);
-
-            return back();
+            return Inertia::flash([
+                'toast' => [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => "Data successfully created.",
+                ],
+                'data' => $data
+            ])->back();
         } catch (\Exception $e) {
             Log::channel('app-track')->error(Response::HTTP_INTERNAL_SERVER_ERROR . ' - ' . Response::$statusTexts[Response::HTTP_INTERNAL_SERVER_ERROR], ['trace' => get_class($this), 'message' => $e->getMessage(), 'uri' => request()->getUri(), 'body' => $validated, 'header' => request()->headers->all(), 'throwable' => $e]);
 
@@ -191,13 +189,14 @@ class RegisteredVehicleController extends Controller
             GeneralHelper::removeCaches(CacheKey::REGISTERED_VEHICLE->value);
 
             // set toast
-            Session::flash('toast', [
-                'variant' => 'success',
-                'title' => 'Success',
-                'message' => "Data successfully saved.",
-            ]);
-
-            return back();
+            return Inertia::flash([
+                'toast' => [
+                    'variant' => 'success',
+                    'title' => 'Success',
+                    'message' => "Data successfully saved.",
+                ],
+                'data' => $inspectionFlow
+            ])->back();
         } catch (\Exception $e) {
             // log error
             Log::channel('app-track')->error('500 - Internal Server Error', ['trace' => get_class($this), 'message' => $e->getMessage(), 'uri' => request()->getUri(), 'body' => $validated, 'header' => request()->headers->all(), 'throwable' => $e]);

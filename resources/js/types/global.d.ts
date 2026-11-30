@@ -1,5 +1,6 @@
 import '@inertiajs/core';
 import type { route as routeFn } from 'ziggy-js';
+import { SharedData } from '.';
 
 declare global {
     const route: typeof routeFn;
@@ -7,12 +8,10 @@ declare global {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
-        sharedPageProps: {
-            auth: { user: { id: number; name: string } | null };
-            appName: string;
-        };
+        sharedPageProps: SharedData;
         flashDataType: {
-            toast?: { type: 'success' | 'error'; message: string };
+            toast?: { variant: string; title: string; message: string };
+            data?: any;
         };
         errorValueType: string[];
         layoutProps: {
@@ -24,4 +23,14 @@ declare module '@inertiajs/core' {
             content: { padding: string; maxWidth: string };
         };
     }
+
+    export interface PageFlashData {
+        toast?: { variant: string; title: string; message: string };
+        data?: any;
+        [key: string]: unknown;
+    }
+}
+
+declare module '@inertiajs/react' {
+    export function usePage(): Page<SharedPageProps>;
 }

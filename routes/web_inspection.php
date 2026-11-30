@@ -16,10 +16,10 @@ Route::prefix("vehicles")->group(function () {
 
     Route::middleware(['can:ins-vch', 'access:ins-vch'])->group(function () {
         Route::get('/', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'index'])->name('inspection.vehicle.index');
-        Route::get('/create', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'create'])->can('ins-vch-create')->name('inspection.vehicle.create');
-        Route::get('/{id}', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'show'])->name('inspection.vehicle.show');
         Route::post('/', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'store'])->can('ins-vch-create')->name('inspection.vehicle.store');
-        Route::put('/{id}', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'update'])->can('ins-vch-edit')->name('inspection.vehicle.update');
-        Route::delete('/', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'destroy'])->can('ins-vch-delete')->name('inspection.vehicle.destroy');
+        Route::get('/create', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'create'])->can('ins-vch-create')->name('inspection.vehicle.create');
+        Route::get('/{id}/inspection-checks', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'show'])->name('inspection.vehicle.inspection-check');
+        // Route::put('/{id}', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'update'])->can('ins-vch-edit')->name('inspection.vehicle.update');
+        // Route::delete('/', [\App\Http\Controllers\Inspection\VehicleInspectionController::class, 'destroy'])->can('ins-vch-delete')->name('inspection.vehicle.destroy');
     });
 });

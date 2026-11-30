@@ -34,7 +34,7 @@ const DialogContainer = (
     }: DialogContainerProps,
     ref: ForwardedRef<DialogContainerRef>,
 ): ReactNode => {
-    /*** componenet state ***/
+    /*** state ***/
     const [isOpen, setIsOpen] = useState<boolean>(open);
 
     /*** imperative ***/

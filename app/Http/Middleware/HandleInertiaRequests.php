@@ -45,11 +45,11 @@ class HandleInertiaRequests extends Middleware
             'name_short' => config('setting.general.web_name_short'),
             'auth' => [
                 'user' => Auth::check() ? [
-                    'username' => $request->user()->username,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
                     'def_path' => Session::get('def_path'),
                     'site_name' => Session::get('site_name'),
+                    'timezone' => Session::get('timezone'),
                 ] : null,
             ],
             'config' => [

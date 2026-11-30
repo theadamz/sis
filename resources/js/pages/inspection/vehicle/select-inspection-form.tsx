@@ -3,12 +3,13 @@ import ComboBoxCustomOption from '@/components/combo-box-custom-option';
 import { ComboBoxInspectionFormOption, ComboBoxInspectionFormOptionSelected } from '@/components/combo-box-templates/inspection';
 import { confirmDialog } from '@/components/confirm-dialog';
 import { errorDialog } from '@/components/error-dialog';
+import { loadingDialog } from '@/components/loading-dialog';
 import { Spinner } from '@/components/spinner';
 import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { refactorErrorMessage } from '@/lib/refactorMessages';
-import { InspectionCategory, InspectionFormOption, type SharedData } from '@/types';
+import { InspectionCategory, InspectionFormOption } from '@/types';
 import { Fieldset } from '@headlessui/react';
 import { router, useForm } from '@inertiajs/react';
 import { CheckIcon, Loader2, XIcon } from 'lucide-react';
@@ -30,7 +31,7 @@ interface SelectInspectionFormProps {
 
 const SelectInspectionForm = ({ onFormClosed, onCreated, onError, inspectionCategories, inspectionForms }: SelectInspectionFormProps): ReactNode => {
     /*** inertia js ***/
-    const { data, setData, post, put, processing, errors, reset, clearErrors, isDirty } = useForm<SelectInspectionForm>();
+    const { data, setData, get, processing, errors, reset, clearErrors, isDirty } = useForm<SelectInspectionForm>();
 
     /*** states ***/
     const [loadingState, setLoadingState] = useState<string>('');
@@ -39,22 +40,26 @@ const SelectInspectionForm = ({ onFormClosed, onCreated, onError, inspectionCate
     const submitForm = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        post(route('inspection.vehicle.store'), {
-            onSuccess: async (response) => {
-                const props = response.props as unknown as SharedData;
-                const flash = props.flash;
-                if (flash.toast) toast.success(flash.toast.title, { description: flash.toast.message });
-                if (onCreated) onCreated();
+        // confirmation to continue with selected inspection form
+        const confirmation = await confirmDialog.YesNo({
+            message: 'Are you sure want to continue with selected inspection form?',
+            title: `Create new vehicle inspection`,
+        });
+        if (!confirmation) return;
 
-                // confirmation create new data
-                const confirmation = await confirmDialog.YesNo({ message: 'Create new?' });
-                if (confirmation) {
-                    resetForm();
-                } else {
-                    handleCloseForm();
-                }
+        // show progress
+        loadingDialog.show();
+
+        router.visit(route('inspection.vehicle.create'), {
+            data: {
+                inspection_form: data.inspection_form,
             },
-            onError: async (errors) => {
+            onSuccess: (response) => {
+                loadingDialog.hide();
+            },
+            onError: (errors) => {
+                loadingDialog.hide();
+
                 if (errors.error) {
                     errorDialog.show({
                         message: errors.error,
@@ -62,10 +67,7 @@ const SelectInspectionForm = ({ onFormClosed, onCreated, onError, inspectionCate
                 } else {
                     toast.warning('Warning', { description: refactorErrorMessage(errors) });
                 }
-
-                if (onError) onError(errors);
             },
-            only: ['datatable'],
         });
     };
 
@@ -135,7 +137,7 @@ const SelectInspectionForm = ({ onFormClosed, onCreated, onError, inspectionCate
                                         placeholder="Select Inspection Form"
                                         defValue={data.inspection_form}
                                         onValueChange={(value: InspectionFormOption) => setData('inspection_form', value.id)}
-                                        items={!inspectionForms ? [] : inspectionForms}
+                                        options={!inspectionForms ? [] : inspectionForms}
                                         error={errors.inspection_form}
                                         optionComponent={ComboBoxInspectionFormOption}
                                         selectedOptionComponent={ComboBoxInspectionFormOptionSelected}

@@ -91,7 +91,7 @@ class InspectionFormController extends Controller
         }
 
         // prepare paginate and order by
-        $data = InspectionForm::query()->selectRaw("id, inspection_flow_stage_id, type, code, name, is_publish")->where('type', InspectionType::VEHICLE)
+        $data = InspectionForm::query()->selectRaw("id, inspection_flow_stage_id, inspection_type, code, name, is_publish")->where('inspection_type', InspectionType::VEHICLE)
             ->with([
                 "inspection_flow_stage:id,inspection_flow_id,name,order",
                 "inspection_flow_stage.inspection_flow:id,inspection_category_id,name",
@@ -193,7 +193,7 @@ class InspectionFormController extends Controller
             // insert inspection form
             $inspectionForm = InspectionForm::create([
                 'inspection_flow_stage_id' => $validated->inspection_flow_stage,
-                'type' => InspectionType::VEHICLE,
+                'inspection_type' => InspectionType::VEHICLE,
                 'code' => $validated->code,
                 'name' => $validated->name,
                 'is_publish' => $validated->is_publish,
@@ -268,7 +268,7 @@ class InspectionFormController extends Controller
         $validated = $validator->validated();
 
         // get data
-        $data = InspectionForm::query()->selectRaw("id, inspection_flow_stage_id, type, code, name, is_publish")->where('id', $validated['id'])->where('type', InspectionType::VEHICLE)
+        $data = InspectionForm::query()->selectRaw("id, inspection_flow_stage_id, inspection_type, code, name, is_publish")->where('id', $validated['id'])->where('inspection_type', InspectionType::VEHICLE)
             ->with([
                 "inspection_flow_stage:id,inspection_flow_id,name,order",
                 "inspection_flow_stage.inspection_flow:id,inspection_category_id,name",
@@ -352,7 +352,7 @@ class InspectionFormController extends Controller
         $validated = $validator->validated();
 
         // get data
-        $data = InspectionForm::query()->selectRaw("id, inspection_flow_stage_id, type, code, name, is_publish")->where('id', $validated['id'])->where('type', InspectionType::VEHICLE)
+        $data = InspectionForm::query()->selectRaw("id, inspection_flow_stage_id, inspection_type, code, name, is_publish")->where('id', $validated['id'])->where('inspection_type', InspectionType::VEHICLE)
             ->with([
                 "inspection_flow_stage:id,inspection_flow_id,name,order",
                 "inspection_flow_stage.inspection_flow:id,inspection_category_id,name",
@@ -553,7 +553,7 @@ class InspectionFormController extends Controller
         // validate request
         $validated = Validator::make($request->post(), [
             'ids' => ['required', "array"],
-            'ids.*' => ['required', 'string', new Snowflake, Rule::exists('inspection_forms', 'id')->where('type', InspectionType::VEHICLE)],
+            'ids.*' => ['required', 'string', new Snowflake, Rule::exists('inspection_forms', 'id')->where('inspection_type', InspectionType::VEHICLE)],
         ])->validated();
 
         try {

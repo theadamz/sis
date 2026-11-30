@@ -2,20 +2,23 @@
 
 namespace App\Http\Controllers\Inspection;
 
+use App\Data\Inspection\VehicleInspectionCreateData;
+use App\Data\Inspection\VehicleInspectionSelectFormData;
 use App\Enums\CacheKey;
 use App\Enums\InspectionType;
+use App\Enums\VehicleOwnership;
 use App\Http\Controllers\Controller;
 use App\Models\Config\Setup\Gate;
 use App\Models\Inspection\InspectionCategory;
 use App\Models\Inspection\InspectionDocument;
 use App\Models\Inspection\InspectionForm;
-use App\Models\Inspection\InspectionVehicleForm;
-use App\Models\Inspection\VehicleInspection;
+use App\Services\VehicleInspectionService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -23,12 +26,18 @@ use Inertia\Response as InertiaResponse;
 class VehicleInspectionController extends Controller
 {
     private string $cacheStore = 'file';
+    protected VehicleInspectionService $service;
 
-    private function getGates()
+    public function __construct(VehicleInspectionService $service)
     {
-        $cacheKey = CacheKey::GATE->getKey();
+        $this->service = $service;
+    }
+
+    private function getGates(string $siteId)
+    {
+        $cacheKey = CacheKey::GATE->getKey($siteId);
         if (Cache::store($this->cacheStore)->has($cacheKey)) return Cache::store($this->cacheStore)->get($cacheKey);
-        $data = Gate::query()->where('is_active', true)->get(['id', 'code', 'name']);
+        $data = Gate::query()->whereSiteId($siteId)->whereIsActive(true)->get(['id', 'code', 'name']);
         if (!empty($data)) Cache::store($this->cacheStore)->put($cacheKey, $data->toArray(), now()->addDays(1));
         return $data;
     }
@@ -150,11 +159,47 @@ class VehicleInspectionController extends Controller
         return $data;
     }
 
-    public function create(Request $request): InertiaResponse
+    public function create(VehicleInspectionSelectFormData $validated): InertiaResponse
     {
-        // check if inspection document is still draft
+        // get inspection form info
+        $inspectionForm = $this->service->getVehicleInspectionForm($validated->inspection_form);
 
+        $vehicleOwnerships = function () {
+            return collect(VehicleOwnership::cases())->map(function ($item) {
+                return [
+                    'value' => $item->value,
+                    'label' => $item->getName()
+                ];
+            });
+        };
 
-        return Inertia::render("inspection/vehicle/create");
+        return Inertia::render("inspection/vehicle/create", [
+            'inspectionForm' => $inspectionForm,
+            'gates' => Inertia::defer(fn() => $this->getGates(Session::get('site_id')))->once(),
+            'vehicleOwnerships' => $vehicleOwnerships,
+        ]);
+    }
+
+    public function store(VehicleInspectionCreateData $validated): RedirectResponse
+    {
+        dd($validated);
+        $vehicleInspection = $this->service->createInspectionDocument(
+            siteId: Session::get('site_id'),
+            inspectionDate: now(),
+            inspectionFormId: $validated->inspection_form,
+            inspectedByUserId: Auth::id(),
+            gateId: $validated->gate,
+            containerNo: $validated->container_no,
+            sealNo: $validated->seal_no,
+            registeredVehicleId: $validated->registered_vehicle,
+            driverIdNo: $validated->driver_id_no,
+            driverName: $validated->driver_name,
+            driverPhoneNo: $validated->driver_phone_no,
+            arrivalTime: $validated->arrival_time,
+            remark: $validated->remark,
+            inspectionStartedAt: now(),
+        );
+
+        return to_route('inspection.vehicle.inspection-check', ['id' => $vehicleInspection->id]);
     }
 }

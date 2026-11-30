@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { refactorErrorMessage } from '@/lib/refactorMessages';
-import { type SharedData } from '@/types';
 import { ActionForm } from '@/types/enum';
 import { Fieldset } from '@headlessui/react';
+import { PageFlashData } from '@inertiajs/core';
 import { useForm } from '@inertiajs/react';
 import { CheckIcon, Loader2, XIcon } from 'lucide-react';
 import { ReactNode, SubmitEvent, useEffect } from 'react';
@@ -61,15 +61,16 @@ const InputFormEmpty: InputForm = {
 
 interface FormInputProps {
     onFormClosed?: () => void;
-    onCreated?: () => void;
+    onCreated?: (data: any) => void;
     onUpdated?: () => void;
     onError?: (data: any) => void;
     vehicleOwnerships: Array<{ value: string; label: string }>;
     action: ActionForm;
     rec?: InputForm;
+    asPopUp?: boolean;
 }
 
-const FormInput = ({ onFormClosed, onCreated, onUpdated, onError, vehicleOwnerships, action, rec }: FormInputProps): ReactNode => {
+const FormInput = ({ onFormClosed, onCreated, onUpdated, onError, vehicleOwnerships, action, rec, asPopUp = false }: FormInputProps): ReactNode => {
     /*** inertia js ***/
     const { data, setData, post, put, processing, errors, reset, clearErrors, isDirty } = useForm<InputForm>(rec ?? InputFormEmpty);
 
@@ -86,11 +87,11 @@ const FormInput = ({ onFormClosed, onCreated, onUpdated, onError, vehicleOwnersh
 
         if (action === ActionForm.edit) {
             put(route('inspection.vehicle.registered-vehicle.update', { id: data.id }), {
-                onSuccess: async (response) => {
-                    const props = response.props as unknown as SharedData;
-                    const flash = props.flash;
+                onFlash: (flash: PageFlashData) => {
                     if (flash.toast) toast.success(flash.toast.title, { description: flash.toast.message });
                     if (onUpdated) onUpdated();
+                },
+                onSuccess: async (response) => {
                     if (onFormClosed) onFormClosed();
                 },
                 onError: async (errors) => {
@@ -104,21 +105,23 @@ const FormInput = ({ onFormClosed, onCreated, onUpdated, onError, vehicleOwnersh
 
                     if (onError) onError(errors);
                 },
-                preserveState: true,
                 only: ['datatable'],
             });
         } else {
             post(route('inspection.vehicle.registered-vehicle.store'), {
-                onSuccess: async (response) => {
-                    const props = response.props as unknown as SharedData;
-                    const flash = props.flash;
+                onFlash: (flash: PageFlashData) => {
                     if (flash.toast) toast.success(flash.toast.title, { description: flash.toast.message });
-                    if (onCreated) onCreated();
-
-                    // confirmation create new data
-                    const confirmation = await confirmDialog.YesNo({ message: 'Create new?' });
-                    if (confirmation) {
-                        resetForm();
+                    if (onCreated) onCreated(flash.data);
+                },
+                onSuccess: async (response) => {
+                    if (!asPopUp) {
+                        // confirmation create new data
+                        const confirmation = await confirmDialog.YesNo({ message: 'Create new?' });
+                        if (confirmation) {
+                            resetForm();
+                        } else {
+                            handleCloseForm();
+                        }
                     } else {
                         handleCloseForm();
                     }

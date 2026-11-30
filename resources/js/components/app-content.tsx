@@ -2,6 +2,7 @@ import { ConfirmDialogModal } from '@/components/confirm-dialog';
 import { LoadingDialogModal } from '@/components/loading-dialog';
 import { SidebarInset } from '@/components/ui/sidebar';
 import * as React from 'react';
+import { AlertDialogModal } from './alert-dialog';
 import { ErrorDialogModal } from './error-dialog';
 import { Toaster } from './ui/sonner';
 import { TooltipProvider } from './ui/tooltip';
@@ -22,6 +23,7 @@ export function AppContent({ variant = 'sidebar', children, ...props }: AppConte
             <LoadingDialogModal />
             <ConfirmDialogModal />
             <ErrorDialogModal />
+            <AlertDialogModal />
         </main>
     );
 }

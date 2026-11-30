@@ -6,7 +6,12 @@ return [
      * is an array, it will try to convert from the first format that works,
      * and will serialize dates using the first format from the array.
      */
-    'date_format' => DATE_ATOM,
+    'date_format' => [
+        DATE_ATOM,
+        'Y-m-d\TH:i:s.v\Z', // Matches JS .toISOString() (milliseconds)
+        'Y-m-d\TH:i:s.u\Z', // Matches microseconds
+        'Y-m-d',
+    ],
 
     /*
      * When transforming or casting dates, the following timezone will be used to
@@ -48,7 +53,7 @@ return [
     'casts' => [
         DateTimeInterface::class => Spatie\LaravelData\Casts\DateTimeInterfaceCast::class,
         BackedEnum::class => Spatie\LaravelData\Casts\EnumCast::class,
-//        Enumerable::class => Spatie\LaravelData\Casts\EnumerableCast::class,
+        //        Enumerable::class => Spatie\LaravelData\Casts\EnumerableCast::class,
     ],
 
     /*

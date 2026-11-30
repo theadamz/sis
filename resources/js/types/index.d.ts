@@ -80,6 +80,7 @@ export type Flash = {
         message: string;
     };
     message?: string;
+    data?: any;
 };
 
 export interface SharedData {
@@ -95,12 +96,12 @@ export interface SharedData {
 }
 
 export interface User {
-    username: string;
     name: string;
     email: string;
     email_verified_at: string | null;
     def_path: string;
     site_name: string;
+    timezone: string;
     [key: string]: unknown; // This allows for additional properties...
 }
 
@@ -126,6 +127,32 @@ export interface UserAccess {
     name: string;
     permision: string;
     is_allowed: boolean;
+}
+
+export interface Entity {
+    id: string;
+    code: string;
+    name: string;
+    description?: string;
+    is_active: boolean;
+}
+
+export interface Site {
+    id: string;
+    entity_id: string;
+    code: string;
+    name: string;
+    address?: string;
+    timezone: string;
+    is_active: string;
+}
+
+export interface Gate {
+    id: string;
+    site_id: string;
+    code: string;
+    name: string;
+    is_active: boolean;
 }
 
 export interface InspectonForm {

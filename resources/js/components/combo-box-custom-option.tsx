@@ -4,14 +4,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import _ from 'lodash';
 import { Check, ChevronsUpDown } from 'lucide-react';
-import { Fragment, ReactNode, useEffect, useState } from 'react';
-import { Label } from './ui/label';
+import { ForwardedRef, forwardRef, Fragment, ReactNode, useEffect, useImperativeHandle, useState } from 'react';
+
+export interface ComboBoxCustomOptionRef {
+    getSelectedOption: () => any;
+    clearOptions: () => void;
+}
 
 type ComboBoxCustomOptionProps = {
     className?: string;
     placeholder?: string;
     defOpen?: boolean;
-    items: Array<any>;
+    options: Array<any>;
     filterItemKey?: string;
     defValue?: string;
     onValueChange?: (value: any) => void;
@@ -24,22 +28,31 @@ type ComboBoxCustomOptionProps = {
     closedOnSelect?: boolean;
 };
 
-const ComboBoxCustomOption = ({
-    className,
-    placeholder = 'Select',
-    defOpen = false,
-    items,
-    filterItemKey = 'name',
-    defValue = '',
-    onValueChange,
-    error,
-    showErrorMessage = true,
-    optionComponent,
-    selectedOptionComponent,
-    valueColumn = 'id',
-    labelColumn = 'name',
-    closedOnSelect = true,
-}: ComboBoxCustomOptionProps): ReactNode => {
+const ComboBoxCustomOption = (
+    {
+        className,
+        placeholder = 'Select',
+        defOpen = false,
+        options,
+        filterItemKey = 'name',
+        defValue,
+        onValueChange,
+        error,
+        showErrorMessage = true,
+        optionComponent,
+        selectedOptionComponent,
+        valueColumn = 'id',
+        labelColumn = 'name',
+        closedOnSelect = true,
+    }: ComboBoxCustomOptionProps,
+    ref: ForwardedRef<ComboBoxCustomOptionRef>,
+): ReactNode => {
+    /*** imperative ***/
+    useImperativeHandle(ref, () => ({
+        getSelectedOption: () => handleGetSelectedOption(),
+        clearOptions: () => handleClearOptions(),
+    }));
+
     /*** state ***/
     const [option, setOption] = useState<any>(null);
     const [open, setOpen] = useState(defOpen);
@@ -47,8 +60,22 @@ const ComboBoxCustomOption = ({
 
     /*** effect ***/
     useEffect(() => {
+        setOption({});
+    }, []);
+
+    useEffect(() => {
         setValue(defValue);
     }, [defValue]);
+
+    /*** events ***/
+    const handleGetSelectedOption = () => {
+        return option;
+    };
+
+    const handleClearOptions = () => {
+        setValue(null);
+        setOption(null);
+    };
 
     return (
         <Fragment>
@@ -58,18 +85,10 @@ const ComboBoxCustomOption = ({
                         variant="outline"
                         role="combobox"
                         aria-expanded={open}
-                        className={cn(className, error ? 'border-red-500' : '', selectedOptionComponent && 'h-fit')}
+                        className={cn('justify-between', className, error ? 'border-red-500' : '', selectedOptionComponent && 'h-fit')}
                     >
-                        <div className="flex w-full justify-between">
-                            {selectedOptionComponent && value ? (
-                                selectedOptionComponent(option)
-                            ) : value ? (
-                                option[labelColumn]
-                            ) : (
-                                <Label>{placeholder}</Label>
-                            )}
-                            <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-50" />
-                        </div>
+                        {selectedOptionComponent && value ? selectedOptionComponent(option) : value ? option[labelColumn] : placeholder}
+                        <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className={cn('w-(--radix-popover-trigger-width) p-0', className)}>
@@ -79,7 +98,7 @@ const ComboBoxCustomOption = ({
                                 return _.startsWith(value, search) ? 1 : 0;
                             } else {
                                 const filters = _.transform(
-                                    items,
+                                    options,
                                     (result: string[], value) => {
                                         if (value[filterItemKey].toLowerCase().includes(search.toLowerCase())) {
                                             result.push(value.value);
@@ -96,13 +115,13 @@ const ComboBoxCustomOption = ({
                         <CommandList>
                             <CommandEmpty>Not found.</CommandEmpty>
                             <CommandGroup className="p-0">
-                                {items.map((item, idx) => (
+                                {options.map((option, idx) => (
                                     <CommandItem
                                         key={idx}
-                                        value={item[valueColumn]}
+                                        value={option[valueColumn]}
                                         onSelect={(selectedValue) => {
                                             // get selected option from data state
-                                            const selectedOption = items.find((item) => item[valueColumn] === selectedValue);
+                                            const selectedOption = options.find((item) => item[valueColumn] === selectedValue);
 
                                             // set option
                                             setOption(selectedOption);
@@ -117,8 +136,8 @@ const ComboBoxCustomOption = ({
                                             if (closedOnSelect) setOpen(false);
                                         }}
                                     >
-                                        {optionComponent ? optionComponent(item) : item[labelColumn]}
-                                        <Check className={cn('mr-2 h-4 w-4', value === item[valueColumn] ? 'opacity-100' : 'opacity-0')} />
+                                        {optionComponent ? optionComponent(option) : option[labelColumn]}
+                                        <Check className={cn('mr-2 h-4 w-4', value === option[valueColumn] ? 'opacity-100' : 'opacity-0')} />
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
@@ -131,4 +150,4 @@ const ComboBoxCustomOption = ({
     );
 };
 
-export default ComboBoxCustomOption;
+export default forwardRef<ComboBoxCustomOptionRef, ComboBoxCustomOptionProps>(ComboBoxCustomOption);
