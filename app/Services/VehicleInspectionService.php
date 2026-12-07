@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\InspectionType;
+use App\Exceptions\GeneralException;
 use App\Models\Inspection\InspectionForm;
 use App\Repositories\Contracts\VehicleInspection;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -68,31 +69,37 @@ class VehicleInspectionService
         ?Carbon $inspectionStartedAt,
         ?array $coordinateStart = [],
     ): Collection {
-        try {
-            return $this->repository->createInspectionDocument(
-                siteId: $siteId,
-                inspectionDate: $inspectionDate,
-                inspectionFormId: $inspectionFormId,
-                inspectedByUserId: $inspectedByUserId,
-                gateId: $gateId,
-                containerNo: $containerNo,
-                sealNo: $sealNo,
-                registeredVehicleId: $registeredVehicleId,
-                driverIdNo: $driverIdNo,
-                driverName: $driverName,
-                driverPhoneNo: $driverPhoneNo,
-                arrivalTime: $arrivalTime,
-                remark: $remark,
-                inspectionStartedAt: $inspectionStartedAt,
-                coordinateStart: $coordinateStart,
-            );
-        } catch (\Exception $e) {
-            // log error
-            Log::channel('app-track')->error('500 - Internal Server Error', ['trace' => get_class($this), 'message' => $e->getMessage(), 'uri' => request()->getUri(), 'body' => request()->all(), 'header' => request()->headers->all(), 'throwable' => $e]);
+        return $this->repository->createInspectionDocument(
+            siteId: $siteId,
+            inspectionDate: $inspectionDate,
+            inspectionFormId: $inspectionFormId,
+            inspectedByUserId: $inspectedByUserId,
+            gateId: $gateId,
+            containerNo: $containerNo,
+            sealNo: $sealNo,
+            registeredVehicleId: $registeredVehicleId,
+            driverIdNo: $driverIdNo,
+            driverName: $driverName,
+            driverPhoneNo: $driverPhoneNo,
+            arrivalTime: $arrivalTime,
+            remark: $remark,
+            inspectionStartedAt: $inspectionStartedAt,
+            coordinateStart: $coordinateStart,
+        );
+    }
 
-            throw new HttpResponseException(response([
-                "message" => Response::$statusTexts[Response::HTTP_INTERNAL_SERVER_ERROR],
-            ], Response::HTTP_INTERNAL_SERVER_ERROR));
-        }
+    public function getVehicleInspection(string $id): Collection
+    {
+        return $this->repository->getVehicleInspection(id: $id);
+    }
+
+    public function getInspectionVehicleFormByInspectionId(string $vehicleInspectionId): Collection
+    {
+        return $this->repository->getInspectionVehicleFormByInspectionId(vehicleInspectionId: $vehicleInspectionId);
+    }
+
+    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): Collection
+    {
+        return $this->repository->getInspectionCheckAnswer(vehicleInspectionId: $vehicleInspectionId, inspectionVehicleFormItemId: $inspectionVehicleFormItemId);
     }
 }

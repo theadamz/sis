@@ -16,7 +16,7 @@ return new class extends Migration
             $table->unsignedBigInteger('id')->primary();
             $table->unsignedBigInteger('inspection_vehicle_form_section_id')->index();
             $table->string('description', 200);
-            $table->string('item_type', 20)->default(InspectionItemType::SELECT->value)->index();
+            $table->string('item_type', 20)->default(InspectionItemType::SELECT->value)->index()->comment("SELECT/PHOTO/SELECT_PHOTO");
             $table->smallInteger("seq")->default(1)->index();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

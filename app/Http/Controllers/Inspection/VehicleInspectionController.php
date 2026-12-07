@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Inspection;
 
 use App\Data\Inspection\VehicleInspectionCreateData;
+use App\Data\Inspection\VehicleInspectionItemCheckStoreData;
 use App\Data\Inspection\VehicleInspectionSelectFormData;
 use App\Enums\CacheKey;
 use App\Enums\InspectionType;
@@ -12,10 +13,12 @@ use App\Models\Config\Setup\Gate;
 use App\Models\Inspection\InspectionCategory;
 use App\Models\Inspection\InspectionDocument;
 use App\Models\Inspection\InspectionForm;
+use App\Models\Inspection\VehicleInspection;
 use App\Services\VehicleInspectionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -182,6 +185,62 @@ class VehicleInspectionController extends Controller
 
     public function store(VehicleInspectionCreateData $validated): RedirectResponse
     {
+        $vehicleInspection = $this->service->createInspectionDocument(
+            siteId: Session::get('site_id'),
+            inspectionDate: now(),
+            inspectionFormId: $validated->inspection_form,
+            inspectedByUserId: Auth::id(),
+            gateId: $validated->gate,
+            containerNo: $validated->container_no,
+            sealNo: $validated->seal_no,
+            registeredVehicleId: $validated->registered_vehicle,
+            driverIdNo: $validated->driver_id_no,
+            driverName: $validated->driver_name,
+            driverPhoneNo: $validated->driver_phone_no,
+            arrivalTime: $validated->arrival_time,
+            remark: $validated->remark,
+            inspectionStartedAt: now(),
+        );
+
+        // toast
+        Inertia::flash([
+            'toast' => [
+                'variant' => 'success',
+                'title' => 'Your inspection number ' . $vehicleInspection['inspection_no'],
+                'message' => "New vehicle inspection has been created.",
+            ],
+        ]);
+
+        return to_route('inspection.vehicle.check', ['vehicleInspectionId' => $vehicleInspection['id']]);
+    }
+
+    public function check(Request $request, string $vehicleInspectionId): InertiaResponse|RedirectResponse
+    {
+        // dd(VehicleInspection::whereId($vehicleInspectionId)->exists());
+        if (!VehicleInspection::whereId($vehicleInspectionId)->exists()) {
+            // toast
+            Inertia::flash([
+                'toast' => [
+                    'variant' => 'warning',
+                    'title' => 'Not found',
+                    'message' => "Vehicle inspection not found, please create new one.",
+                ],
+            ]);
+
+            return to_route('inspection.vehicle.index');
+        }
+
+        // dd($this->service->getVehicleInspection(id: $vehicleInspectionId));
+        return Inertia::render("inspection/vehicle/check", [
+            'vehicleInspectionId' => $vehicleInspectionId,
+            'inspectionVehicleForm' => Inertia::defer(fn() => $this->service->getInspectionVehicleFormByInspectionId(vehicleInspectionId: $vehicleInspectionId))->once(),
+            'vehicleInspection' => Inertia::defer(fn() => $this->service->getVehicleInspection(id: $vehicleInspectionId))->once(),
+            'itemCheckAnswer' => Inertia::optional(fn() => $this->service->getInspectionCheckAnswer(vehicleInspectionId: $vehicleInspectionId, inspectionVehicleFormItemId: $request->query('inspection_vehicle_form_item')))->once(),
+        ]);
+    }
+
+    public function checkStore(VehicleInspectionItemCheckStoreData $validated): RedirectResponse
+    {
         dd($validated);
         $vehicleInspection = $this->service->createInspectionDocument(
             siteId: Session::get('site_id'),
@@ -200,6 +259,6 @@ class VehicleInspectionController extends Controller
             inspectionStartedAt: now(),
         );
 
-        return to_route('inspection.vehicle.inspection-check', ['id' => $vehicleInspection->id]);
+        return to_route('inspection.vehicle.check', ['vehicleInspectionId' => $vehicleInspection['id']]);
     }
 }

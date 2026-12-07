@@ -51,6 +51,13 @@ const Index = ({ datatable, inspectionCategories, inspectionForms = [] }: IndexP
     const selectInpsectionForm = useRef<DialogSheetRef>(null);
     const editForm = useRef<DialogSheetRef>(null);
 
+    router.on('flash', (event) => {
+        console.log(event);
+        if (event.detail.flash.toast) {
+            // showToast(event.detail.flash.toast);
+        }
+    });
+
     /*** effect ***/
     useEffect(() => {
         if (queryStrings !== undefined) {

@@ -4,8 +4,10 @@ import { ComboBoxGateOption, ComboBoxGateOptionSelected } from '@/components/com
 import { confirmDialog } from '@/components/confirm-dialog';
 import DialogContainer, { DialogContainerRef } from '@/components/dialog-container';
 import { errorDialog } from '@/components/error-dialog';
+import { loadingDialog } from '@/components/loading-dialog';
 import { Spinner } from '@/components/spinner';
 import TooltipWrapper from '@/components/tooltip';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field';
@@ -22,7 +24,7 @@ import { PageFlashData, SharedPageProps } from '@inertiajs/core';
 import { Deferred, Head, router, useForm, usePage } from '@inertiajs/react';
 import { Calendar1, CheckIcon, Loader2, PlusCircle, XIcon } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { ReactNode, useRef } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import FormInput from '../registered-vehicle/form';
 
@@ -104,6 +106,8 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
     const vehicleRegistrationForm = useRef<DialogContainerRef>(null);
     const arrivalTimeCalendar = useRef<CalendarDialogRef>(null);
 
+    const [registeredVehicle, setRegisteredVehicle] = useState<RegisteredVehicle | null>(null);
+
     /*** events ***/
     const submitForm = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -115,11 +119,16 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
         });
         if (!confirmation) return;
 
+        // show progress
+        loadingDialog.show();
+
         post(route('inspection.vehicle.store'), {
             onFlash: (flash: PageFlashData) => {
+                loadingDialog.hide();
                 if (flash.toast) toast.success(flash.toast.title, { description: flash.toast.message });
             },
             onError: async (errors) => {
+                loadingDialog.hide();
                 if (errors.error) {
                     errorDialog.show({
                         message: errors.error,
@@ -150,6 +159,7 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
     const handleLOVRowSelected = (data: RegisteredVehicle): void => {
         setData('registered_vehicle', data.id);
         setData('registered_vehicle_reg_no', data.reg_no);
+        setRegisteredVehicle(data);
         lovDialogRegisteredVehicle.current?.close();
     };
 
@@ -221,6 +231,12 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
                                         </Button>
                                     </TooltipWrapper>
                                 </div>
+                                {registeredVehicle && (
+                                    <div className="flex space-x-2 pt-1 text-xs">
+                                        <Badge variant={'outline'}>{registeredVehicle.ownership}</Badge>
+                                        {registeredVehicle.registered_for && <Badge variant={'outline'}>{registeredVehicle.registered_for}</Badge>}
+                                    </div>
+                                )}
                             </Field>
                             <Field>
                                 <FieldLabel>
@@ -296,7 +312,7 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
                                     placeholder="Driver Name"
                                     required
                                     maxLength={100}
-                                    onChange={(e) => setData('driver_name', e.target.value)}
+                                    onChange={(e) => setData('driver_name', e.target.value.toUpperCase())}
                                     value={data.driver_name}
                                     error={errors.driver_name}
                                 />
@@ -312,7 +328,7 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
                                     placeholder="Driver Identity"
                                     required
                                     maxLength={100}
-                                    onChange={(e) => setData('driver_id_no', e.target.value)}
+                                    onChange={(e) => setData('driver_id_no', e.target.value.toUpperCase())}
                                     value={data.driver_id_no}
                                     error={errors.driver_id_no}
                                 />
@@ -329,7 +345,7 @@ const Create = ({ gates, inspectionForm, vehicleOwnerships }: CreateProps): Reac
                                     placeholder="Driver Phone Number"
                                     required
                                     maxLength={20}
-                                    onChange={(e) => setData('driver_phone_no', e.target.value)}
+                                    onChange={(e) => setData('driver_phone_no', e.target.value.toUpperCase())}
                                     value={data.driver_phone_no}
                                     error={errors.driver_phone_no}
                                 />

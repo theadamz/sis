@@ -7,7 +7,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
-import { BreadcrumbItem, type Group, type Menu, type NavItem, type SharedData } from '@/types';
+import { BreadcrumbItem, type Group, type Menu, type NavItem } from '@/types';
+import { SharedPageProps } from '@inertiajs/core';
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { BookOpen, LayoutGrid, Menu as MenuList, Search } from 'lucide-react';
@@ -38,7 +39,7 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
-    const page = usePage<SharedData>();
+    const page = usePage<SharedPageProps>();
     const { auth } = page.props;
     const getInitials = useInitials();
 

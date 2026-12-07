@@ -257,7 +257,7 @@ Table inspection_vehicle_form_items {
     id bigint [primary key, not null]
     inspection_vehicle_form_section_id bigint [not null]
     description varchar(200) [not null]
-    item_type varchar(20) [not null, default: "select/photo/both"]
+    item_type varchar(20) [not null, default: "SELECT/PHOTO/SELECT_PHOTO"]
     seq smallint [not null, default: 1]
 
     indexes {

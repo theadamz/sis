@@ -1,6 +1,6 @@
 import '@inertiajs/core';
 import type { route as routeFn } from 'ziggy-js';
-import { SharedData } from '.';
+import { SharedData, Toast } from '.';
 
 declare global {
     const route: typeof routeFn;
@@ -25,7 +25,7 @@ declare module '@inertiajs/core' {
     }
 
     export interface PageFlashData {
-        toast?: { variant: string; title: string; message: string };
+        toast?: Toast;
         data?: any;
         [key: string]: unknown;
     }

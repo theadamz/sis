@@ -16,7 +16,7 @@ export default function ErrorPage({ status, message }: Readonly<ErrorPageProps>)
     return (
         <>
             <Head title={`${status}: ${HttpStatusCode[status]}`} />
-            <div className="m-auto w-auto rounded-md bg-white p-4 shadow-md">
+            <div className="m-auto w-1/2 rounded-md bg-white p-4 shadow-md">
                 <span className="text-center text-4xl font-bold">
                     {status}: {HttpStatusCode[status]}
                 </span>

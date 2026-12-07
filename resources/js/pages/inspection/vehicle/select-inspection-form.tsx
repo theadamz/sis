@@ -23,13 +23,11 @@ interface SelectInspectionForm {
 
 interface SelectInspectionFormProps {
     onFormClosed?: () => void;
-    onCreated?: () => void;
-    onError?: (data: any) => void;
     inspectionCategories: Array<InspectionCategory>;
     inspectionForms?: Array<InspectionFormOption>;
 }
 
-const SelectInspectionForm = ({ onFormClosed, onCreated, onError, inspectionCategories, inspectionForms }: SelectInspectionFormProps): ReactNode => {
+const SelectInspectionForm = ({ onFormClosed, inspectionCategories, inspectionForms }: SelectInspectionFormProps): ReactNode => {
     /*** inertia js ***/
     const { data, setData, get, processing, errors, reset, clearErrors, isDirty } = useForm<SelectInspectionForm>();
 

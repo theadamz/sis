@@ -24,4 +24,7 @@ interface VehicleInspection
         ?Carbon $inspectionStartedAt,
         ?array $coordinateStart,
     ): Collection;
+    public function getVehicleInspection(string $id): ?Collection;
+    public function getInspectionVehicleFormByInspectionId(string $vehicleInspectionId): Collection;
+    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): Collection;
 }

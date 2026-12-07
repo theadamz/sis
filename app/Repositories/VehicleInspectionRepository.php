@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Enums\CacheKey;
 use App\Enums\InspectionType;
 use App\Enums\TransactionType;
 use App\Enums\VehicleInspectionStatus;
@@ -10,14 +11,18 @@ use App\Models\DocumentSequence;
 use App\Models\Inspection\InspectionDocument;
 use App\Models\Inspection\InspectionForm;
 use App\Models\Inspection\VehicleInspection;
+use App\Models\Inspection\VehicleInspectionItemCheck;
 use App\Repositories\Contracts\VehicleInspection as VehicleInspectionContract;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 class VehicleInspectionRepository implements VehicleInspectionContract
 {
+
+    private string $cacheStore = 'file';
+
     private function generateInspectionNumber(string $siteId, Carbon $inspectionDate): string
     {
         // variables
@@ -33,7 +38,7 @@ class VehicleInspectionRepository implements VehicleInspectionContract
 
         // if does not exist then create new row
         if (!$documentSequence->exists()) {
-            $documentSequence->create([
+            $documentSequence = $documentSequence->create([
                 'site_id' => $siteId,
                 'type' => $transactionType->value,
                 'year' => $year,
@@ -41,7 +46,7 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                 'next_no' => 1
             ]);
         } else {
-            $documentSequence->first();
+            $documentSequence = $documentSequence->first();
         }
 
         // create newe transaction number
@@ -70,9 +75,7 @@ class VehicleInspectionRepository implements VehicleInspectionContract
         ?Carbon $inspectionStartedAt,
         ?array $coordinateStart,
     ): Collection {
-        try {
-            DB::beginTransaction();
-
+        return DB::transaction(function () use ($siteId, $inspectionDate, $inspectionFormId, $inspectedByUserId, $gateId, $containerNo, $sealNo, $registeredVehicleId, $driverIdNo, $driverName, $driverPhoneNo, $arrivalTime, $remark, $inspectionStartedAt, $coordinateStart) {
             // generate inspection document
             $documentNo = $this->generateInspectionNumber(siteId: $siteId, inspectionDate: $inspectionDate);
 
@@ -83,7 +86,7 @@ class VehicleInspectionRepository implements VehicleInspectionContract
 
             // create inspection document
             $inspectionDocument = InspectionDocument::create([
-                'site_idx' => $siteId,
+                'site_id' => $siteId,
                 'inspection_type' => InspectionType::VEHICLE,
                 'inspection_no' => $documentNo,
                 'inspection_date' => $inspectionDate,
@@ -108,16 +111,120 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                 'arrival_time' => $arrivalTime,
                 'remark' => $remark,
                 'inspection_started_at' => $inspectionStartedAt,
-                'coordinate_start' => $coordinateStart,
+                'coordinate_start' => json_encode($coordinateStart),
             ]);
 
-            DB::commit();
+            return collect([
+                'id' => $vehicleDocument->id,
+                'inspection_document_id' => $inspectionDocument->id,
+                'inspection_no' => $inspectionDocument->inspection_no,
+                'inspection_date' => $vehicleDocument->inspection_date,
+                'status' => $inspectionDocument->status,
+                'current_inspection_flow_stage_id' => $inspectionDocument->current_inspection_flow_stage_id,
+            ]);
+        });
+    }
 
-            return $vehicleDocument->toBase();
-        } catch (Throwable $th) {
-            DB::rollBack();
+    public function getVehicleInspection(string $id): ?Collection
+    {
+        // get data
+        $data = VehicleInspection::query()->whereId($id)
+            ->with([
+                'inspection_document:id,inspection_no',
+                'gate:id,code,name',
+                'registered_vehicle:id,ownership,reg_no,registered_for',
+                'inspection_form.inspection_flow_stage:id,inspection_flow_id,name,order',
+                'inspection_form.inspection_flow_stage.inspection_flow:id,inspection_category_id,name,description',
+                'inspection_form.inspection_flow_stage.inspection_flow.inspection_category:id,code,name',
+            ])->first(['id', 'inspection_document_id', 'inspection_date', 'inspection_form_id', 'gate_id', 'registered_vehicle_id', 'driver_name']);
 
-            throw $th;
+        if (empty($data)) return null;
+
+        return collect([
+            ...$data->only(['id', 'inspection_date', 'driver_name']),
+            ...['registered_vehicle_reg_no' => $data->registered_vehicle->reg_no],
+            ...['inspection_no' => $data->inspection_document->inspection_no],
+            ...['inspection_flow_stage_name' => $data->inspection_form->inspection_flow_stage->name],
+            ...['inspection_category_name' => $data->inspection_form->inspection_flow_stage->inspection_flow->inspection_category->name],
+        ]);
+    }
+
+    public function getInspectionVehicleFormByInspectionId(string $vehicleInspectionId): Collection
+    {
+        $cacheKey = CacheKey::INSPECTION_FORM->getKeyWithoutRequest($vehicleInspectionId);
+
+        // check if cache exist
+        if (Cache::store($this->cacheStore)->has($cacheKey)) {
+            return Cache::store($this->cacheStore)->get($cacheKey);
         }
+
+        $form = VehicleInspection::query()->whereId($vehicleInspectionId)
+            ->with([
+                'inspection_form' => function ($q) {
+                    $q->where('inspection_type', InspectionType::VEHICLE->value)->select(['id', 'code', 'name', 'inspection_flow_stage_id']);
+                },
+                'inspection_form.inspection_flow_stage:id,inspection_flow_id,name,order',
+                'inspection_form.inspection_flow_stage.inspection_flow:id,inspection_category_id,name,description',
+                'inspection_form.inspection_flow_stage.inspection_flow.inspection_category:id,code,name',
+                'inspection_form.inspection_vehicle_form:id,inspection_form_id,use_eta_dest,use_ata_dest,use_duration',
+                'inspection_form.inspection_vehicle_form.inspection_vehicle_form_sections' => function ($q) {
+                    $q->select(['id', 'inspection_vehicle_form_id', 'description', 'seq', 'is_separate_page'])->orderBy('seq', 'asc');
+                },
+                'inspection_form.inspection_vehicle_form.inspection_vehicle_form_sections.inspection_vehicle_form_items' => function ($q) {
+                    $q->select(['id', 'inspection_vehicle_form_section_id', 'description', 'item_type', 'seq'])->orderBy('seq', 'asc');
+                },
+            ])
+            ->first(['id', 'inspection_form_id']);
+        // dd($form);
+
+        $inspectionForm = [];
+
+        $inspectionForm = collect([
+            'id' => $form->inspection_form->id,
+            'code' => $form->inspection_form->code,
+            'name' => $form->inspection_form->name,
+            'inspection_flow_stage_id' => $form->inspection_form->inspection_flow_stage_id,
+            'inspection_flow_stage_name' => $form->inspection_form->inspection_flow_stage->name,
+            'inspection_flow_stage_order' => $form->inspection_form->inspection_flow_stage->order,
+            'inspection_flow_id' => $form->inspection_form->inspection_flow_stage->inspection_flow->id,
+            'inspection_flow_name' => $form->inspection_form->inspection_flow_stage->inspection_flow->name,
+            'inspection_flow_description' => $form->inspection_form->inspection_flow_stage->inspection_flow->description,
+            'inspection_category_id' => $form->inspection_form->inspection_flow_stage->inspection_flow->inspection_category_id,
+            'inspection_category_code' => $form->inspection_form->inspection_flow_stage->inspection_flow->inspection_category->code,
+            'inspection_category_name' => $form->inspection_form->inspection_flow_stage->inspection_flow->inspection_category->name,
+            'inspection_vehicle_form_id' => $form->inspection_form->inspection_vehicle_form->id,
+            'inspection_vehicle_form_use_eta_dest' => $form->inspection_form->inspection_vehicle_form->use_eta_dest,
+            'inspection_vehicle_form_use_ata_dest' => $form->inspection_form->inspection_vehicle_form->use_ata_dest,
+            'inspection_vehicle_form_use_duration' => $form->inspection_form->inspection_vehicle_form->use_duration,
+            'inspection_vehicle_form_sections' => $form->inspection_form->inspection_vehicle_form->inspection_vehicle_form_sections->map(function ($section) {
+                return [
+                    'id' => $section->id,
+                    'description' => $section->description,
+                    'seq' => $section->seq,
+                    'is_separate_page' => $section->is_separate_page,
+                    'inspection_vehicle_form_items' => $section->inspection_vehicle_form_items->map(function ($item) {
+                        return [
+                            'id' => $item->id,
+                            'description' => $item->description,
+                            'item_type' => $item->item_type,
+                            'seq' => $item->seq,
+                        ];
+                    }),
+                ];
+            }),
+        ]);
+
+        if (!empty($form)) {
+            Cache::store($this->cacheStore)->put($cacheKey, $inspectionForm, now()->addHours(1));
+        }
+
+        return $inspectionForm;
+    }
+
+    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): Collection
+    {
+        return VehicleInspectionItemCheck::query()->whereVehicleInspectionId($vehicleInspectionId)->whereInspectionVehicleFormItemId($inspectionVehicleFormItemId)
+            ->first(['id', 'answer', 'remark'])
+            ->toCollection();
     }
 }

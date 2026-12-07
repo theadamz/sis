@@ -395,7 +395,7 @@ const DataTablePaginationAjax = <TData, TValue>(
                                 {!isLoading && table.getRowModel().rows?.length <= 0 && (
                                     <TableRow>
                                         <TableCell colSpan={columns.length} className="h-24 text-center">
-                                            No matching records found
+                                            No matching record found
                                         </TableCell>
                                     </TableRow>
                                 )}

@@ -1,6 +1,12 @@
 import { LucideIcon } from 'lucide-react';
 import type { Config } from 'ziggy-js';
 import { InspectionItemType } from './enum';
+
+export interface Toast {
+    variant: string;
+    title: string;
+    message: string;
+}
 export interface Auth {
     user: User;
 }
@@ -233,12 +239,28 @@ export interface RegisteredVehicle {
     registered_for?: string;
 }
 
-/* enum */
+export interface VehicleInspectionItemCheck {
+    id: string;
+    vehicle_inspection_id: string;
+    inspection_vehicle_form_item_id: string;
+    result: { type: InspectionItemType; value: boolean; photo_file?: string };
+    remark?: string;
+}
 
 export interface InspectionType {
     value: string;
     name: string;
     label: string;
+}
+
+export interface VehicleInspection {
+    id: string;
+    inspection_date: Date;
+    driver_name: string;
+    registered_vehicle_reg_no: string;
+    inspection_no: string;
+    inspection_flow_stage_name: string;
+    inspection_category_name: string;
 }
 
 /* Option */
