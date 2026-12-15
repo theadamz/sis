@@ -53,8 +53,8 @@ namespace App\Models{
 namespace App\Models\Config{
 /**
  * @property string $id
- * @property int $site_id
- * @property int $user_id
+ * @property string $site_id
+ * @property string $user_id
  * @property string $code
  * @property string $permission read,edit,delete,validation,etc
  * @property bool $is_allowed
@@ -142,7 +142,7 @@ namespace App\Models\Config\Setup{
 namespace App\Models\Config\Setup{
 /**
  * @property string $id
- * @property int $site_id
+ * @property string $site_id
  * @property string $code
  * @property string $name
  * @property bool $is_active
@@ -172,7 +172,7 @@ namespace App\Models\Config\Setup{
 namespace App\Models\Config\Setup{
 /**
  * @property string $id
- * @property int $entity_id
+ * @property string $entity_id
  * @property string $code
  * @property string $name
  * @property string|null $address
@@ -260,11 +260,31 @@ namespace App\Models\Config{
 namespace App\Models{
 /**
  * @property string $id
+ * @property int $site_id
+ * @property string $type
+ * @property int $year
+ * @property int $month
+ * @property int $next_no
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
  * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Config\Setup\Site $site
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereMonth($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereNextNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereSiteId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereUpdatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|DocumentSequence whereYear($value)
  */
 	class DocumentSequence extends \Eloquent {}
 }
@@ -272,7 +292,156 @@ namespace App\Models{
 namespace App\Models\Inspection{
 /**
  * @property string $id
- * @property string $type
+ * @property string $code
+ * @property string $name
+ * @property bool $is_active
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
+ * @property-read int|null $activities_as_subject_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Inspection\InspectionFlow> $inspection_flows
+ * @property-read int|null $inspection_flows_count
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereIsActive($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionCategory whereUpdatedBy($value)
+ */
+	class InspectionCategory extends \Eloquent {}
+}
+
+namespace App\Models\Inspection{
+/**
+ * @property string $id
+ * @property string $site_id
+ * @property string $inspection_type
+ * @property string $inspection_no
+ * @property string $inspection_date
+ * @property string $inspection_flow_id
+ * @property string $current_inspection_flow_stage_id
+ * @property string $status DRAFT,POSTED,DISCARDED,REVIEWED
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
+ * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Inspection\InspectionFlow $inspection_flow
+ * @property-read \App\Models\Inspection\InspectionFlowStage $inspection_flow_stage_current
+ * @property-read \App\Models\Config\Setup\Site $site
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereCurrentInspectionFlowStageId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereInspectionDate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereInspectionFlowId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereInspectionNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereInspectionType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereSiteId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereStatus($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocument whereUpdatedBy($value)
+ */
+	class InspectionDocument extends \Eloquent {}
+}
+
+namespace App\Models\Inspection{
+/**
+ * @property string $id
+ * @property string $inspection_document_id
+ * @property string $user_id
+ * @property string $description
+ * @property int|null $created_by
+ * @property \Illuminate\Support\Carbon $created_at
+ * @property-read \App\Models\Inspection\InspectionDocument $inspection_document
+ * @property-read \App\Models\User $user
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog whereDescription($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog whereInspectionDocumentId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionDocumentLog whereUserId($value)
+ */
+	class InspectionDocumentLog extends \Eloquent {}
+}
+
+namespace App\Models\Inspection{
+/**
+ * @property string $id
+ * @property string $inspection_category_id
+ * @property string $name
+ * @property string|null $description
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
+ * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Inspection\InspectionCategory $inspection_category
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Inspection\InspectionFlowStage> $inspection_flow_stages
+ * @property-read int|null $inspection_flow_stages_count
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereDescription($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereInspectionCategoryId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlow whereUpdatedBy($value)
+ */
+	class InspectionFlow extends \Eloquent {}
+}
+
+namespace App\Models\Inspection{
+/**
+ * @property string $id
+ * @property string $inspection_flow_id
+ * @property string $name
+ * @property int $order
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
+ * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Inspection\InspectionFlow $inspection_flow
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereInspectionFlowId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereOrder($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionFlowStage whereUpdatedBy($value)
+ */
+	class InspectionFlowStage extends \Eloquent {}
+}
+
+namespace App\Models\Inspection{
+/**
+ * @property string $id
+ * @property string $inspection_flow_stage_id
+ * @property string $inspection_type
  * @property string $code
  * @property string $name
  * @property bool $is_publish
@@ -282,6 +451,10 @@ namespace App\Models\Inspection{
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
  * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Inspection\InspectionFlowStage $inspection_flow_stage
+ * @property-read \App\Models\Inspection\InspectionVehicleForm|null $inspection_vehicle_form
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Inspection\InspectionVehicleFormSection> $inspection_vehicle_form_sections
+ * @property-read int|null $inspection_vehicle_form_sections_count
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm query()
@@ -289,9 +462,10 @@ namespace App\Models\Inspection{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereCreatedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereInspectionFlowStageId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereInspectionType($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereIsPublish($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereType($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionForm whereUpdatedBy($value)
  */
@@ -301,17 +475,19 @@ namespace App\Models\Inspection{
 namespace App\Models\Inspection{
 /**
  * @property string $id
- * @property int $inspection_form_id
+ * @property string $inspection_form_id
  * @property bool $use_eta_dest
  * @property bool $use_ata_dest
- * @property string $stage
+ * @property bool $use_duration
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
  * @property-read int|null $activities_as_subject_count
- * @property-read \App\Models\Inspection\InspectionForm $inspection_form
+ * @property-read \App\Models\Inspection\InspectionForm|null $inspection_form
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Inspection\InspectionVehicleFormItem> $inspection_vehicle_form_items
+ * @property-read int|null $inspection_vehicle_form_items_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Inspection\InspectionVehicleFormSection> $inspection_vehicle_form_sections
  * @property-read int|null $inspection_vehicle_form_sections_count
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm newModelQuery()
@@ -321,10 +497,10 @@ namespace App\Models\Inspection{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereCreatedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereInspectionFormId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereStage($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereUpdatedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereUseAtaDest($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereUseDuration($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InspectionVehicleForm whereUseEtaDest($value)
  */
 	class InspectionVehicleForm extends \Eloquent {}
@@ -333,9 +509,9 @@ namespace App\Models\Inspection{
 namespace App\Models\Inspection{
 /**
  * @property string $id
- * @property int $inspection_vehicle_form_section_id
+ * @property string $inspection_vehicle_form_section_id
  * @property string $description
- * @property string $item_type
+ * @property string $item_type SELECT/PHOTO/SELECT_PHOTO
  * @property int $seq
  * @property int|null $created_by
  * @property int|null $updated_by
@@ -363,7 +539,7 @@ namespace App\Models\Inspection{
 namespace App\Models\Inspection{
 /**
  * @property string $id
- * @property int $inspection_vehicle_form_id
+ * @property string $inspection_vehicle_form_id
  * @property string $description
  * @property int $seq
  * @property bool $is_separate_page flag print in new page
@@ -395,58 +571,137 @@ namespace App\Models\Inspection{
 namespace App\Models\Inspection{
 /**
  * @property string $id
- * @property string $inspection_no
- * @property \Illuminate\Support\Carbon $inspection_date
- * @property int $inspection_form_id
- * @property int $inspected_by
- * @property int $gate_id
- * @property string|null $container_no
- * @property string|null $seal_no
- * @property string $vehicle_reg_no Vehicle registration number
- * @property string|null $vehicle_paper_no Vehicle registration number paper
- * @property string $driver_id_no Driver identity card ex: driver license
- * @property string $driver_name
- * @property string $driver_phone_no
- * @property \Illuminate\Support\Carbon|null $arrival_time_at_fty Time arrived in factory to loading / unloading
- * @property \Illuminate\Support\Carbon|null $depart_time_from_fty Time depart from factory to export
- * @property \Illuminate\Support\Carbon|null $eta_to_dest Estimation time to destination harbour / airport
- * @property \Illuminate\Support\Carbon|null $ata_to_dest Actual time arrived at destination harbour / airport
- * @property string|null $export_notified_by Notified to Export Departure by (name)
- * @property string|null $remark
- * @property string $stage CHECKED_IN/LOADING/CHECKED_OUT
+ * @property int $site_id
+ * @property string $ownership internal,employee,vendor,forwarder/ekspeditur
+ * @property string $reg_no Vehicle registration number
+ * @property string|null $owner_name
+ * @property string|null $owner_address
+ * @property string|null $paper_no Vehicle registration number paper
+ * @property string|null $brand Brand, ex: YAMAHA
+ * @property string|null $type Type, ex: 2DP NON ABS
+ * @property string|null $category Category, ex: SEPEDA MOTOR
+ * @property string|null $model Model, ex: SPD MOTOR SOLO
+ * @property int|null $production_year
+ * @property int|null $power_capacity cylinder capacity / electrical power
+ * @property string|null $chassis_no
+ * @property string|null $engine_no
+ * @property string|null $color
+ * @property string|null $fuel_type
+ * @property string|null $license_plate_color
+ * @property int|null $registration_year
+ * @property string|null $registered_for employee name or PIC for the vehicle
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
  * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Config\Setup\Site $site
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereBrand($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereCategory($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereChassisNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereColor($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereCreatedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereEngineNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereFuelType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereLicensePlateColor($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereModel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereOwnerAddress($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereOwnerName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereOwnership($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle wherePaperNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle wherePowerCapacity($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereProductionYear($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereRegNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereRegisteredFor($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereRegistrationYear($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereSiteId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|RegisteredVehicle whereUpdatedBy($value)
+ */
+	class RegisteredVehicle extends \Eloquent {}
+}
+
+namespace App\Models\Inspection{
+/**
+ * @property string $id
+ * @property int $inspection_document_id
+ * @property \Illuminate\Support\Carbon $inspection_date
+ * @property int $inspection_form_id
+ * @property int $inspected_by
+ * @property int $gate_id
+ * @property string|null $container_no
+ * @property string|null $seal_no
+ * @property int $registered_vehicle_id
+ * @property string|null $driver_id_no Driver identity card ex: driver license
+ * @property string $driver_name
+ * @property string|null $driver_phone_no
+ * @property string|null $arrival_time Time arrived at company to loading / unloading
+ * @property string|null $depart_time Time depart from company to export
+ * @property \Illuminate\Support\Carbon|null $eta_to_dest Estimation time to destination harbour / airport, with flag use ETA
+ * @property \Illuminate\Support\Carbon|null $ata_to_dest Actual time arrived at destination harbour / airport, with flag use ATA
+ * @property string|null $duration_start with flag use duration
+ * @property string|null $duration_end with flag use duration
+ * @property string|null $export_notified_by Notified to Export Departure by (name)
+ * @property string|null $remark
+ * @property string|null $inspection_started_at
+ * @property string|null $inspection_ended_at
+ * @property string|null $coordinate_start
+ * @property string|null $coordinate_end
+ * @property int|null $reviewed_by
+ * @property string|null $reviewed_at
+ * @property string|null $reviewed_comment
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
+ * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Config\Setup\Gate $gate
+ * @property-read \App\Models\Inspection\InspectionDocument|null $inspection_document
+ * @property-read \App\Models\Inspection\InspectionFlowStage|null $inspection_flow_stage
+ * @property-read \App\Models\Inspection\InspectionForm $inspection_form
+ * @property-read \App\Models\Inspection\RegisteredVehicle $registered_vehicle
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereArrivalTimeAtFty($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereArrivalTime($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereAtaToDest($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereContainerNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereCoordinateEnd($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereCoordinateStart($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereCreatedBy($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDepartTimeFromFty($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDepartTime($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDriverIdNo($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDriverName($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDriverPhoneNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDurationEnd($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereDurationStart($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereEtaToDest($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereExportNotifiedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereGateId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectedBy($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectionDate($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectionDocumentId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectionEndedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectionFormId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectionNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereInspectionStartedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereRegisteredVehicleId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereRemark($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereReviewedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereReviewedBy($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereReviewedComment($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereSealNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereStage($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereUpdatedBy($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereVehiclePaperNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspection whereVehicleRegNo($value)
  */
 	class VehicleInspection extends \Eloquent {}
 }
@@ -454,9 +709,9 @@ namespace App\Models\Inspection{
 namespace App\Models\Inspection{
 /**
  * @property string $id
- * @property int $vehicle_inspection_id
- * @property int $inspection_vehicle_form_item_id
- * @property string $result { is_passed: true/false, picture_file: "image.webp" }
+ * @property string $vehicle_inspection_id
+ * @property string $inspection_vehicle_form_item_id
+ * @property \Illuminate\Support\Collection $result { type: "SELECT", value: true/false, picture_file: "image.webp" }
  * @property string|null $remark
  * @property int|null $created_by
  * @property int|null $updated_by
@@ -464,6 +719,8 @@ namespace App\Models\Inspection{
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ActivityLog> $activitiesAsSubject
  * @property-read int|null $activities_as_subject_count
+ * @property-read \App\Models\Inspection\InspectionVehicleFormItem $inspection_vehicle_form_item
+ * @property-read \App\Models\Inspection\VehicleInspection $vehicle_inspection
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspectionItemCheck newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspectionItemCheck newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|VehicleInspectionItemCheck query()
@@ -517,7 +774,7 @@ namespace App\Models{
  * @property string $name
  * @property string $password
  * @property string $def_path
- * @property int $site_id
+ * @property string $site_id
  * @property bool $is_active
  * @property \Illuminate\Support\Carbon|null $email_verified_at
  * @property \Illuminate\Support\Carbon|null $last_change_password_at

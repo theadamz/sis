@@ -11,7 +11,8 @@ import { VehicleInspectionColumns } from '@/datatables/columns/vehicle-inspectio
 import DataTablePagination from '@/datatables/components/data-table-pagination';
 import { DataTablePaginationAjaxRef } from '@/datatables/components/data-table-pagination-ajax';
 import { refactorErrorMessage } from '@/lib/refactorMessages';
-import type { BreadcrumbItem, InspectionCategory, InspectionFormDT, InspectionFormOption, SharedData, VehicleInspectionDT } from '@/types';
+import { showToast } from '@/lib/utils';
+import type { BreadcrumbItem, InspectionCategory, InspectionFormDT, InspectionFormOption, SharedData, Toast, VehicleInspectionDT } from '@/types';
 import { IDataTablePagination } from '@/types/datatables';
 import { Deferred, Head, router, usePage } from '@inertiajs/react';
 import { PlusIcon, XIcon } from 'lucide-react';
@@ -43,6 +44,13 @@ const Index = ({ datatable, inspectionCategories, inspectionForms = [] }: IndexP
     /*** inertia js ***/
     const { access } = usePage<SharedData>().props;
 
+    router.on('flash', (event) => {
+        if (event.detail.flash.toast) {
+            const toastData = event.detail.flash.toast as Toast;
+            showToast(toastData.variant as any, toastData.title, toastData.message);
+        }
+    });
+
     /*** state ***/
     const [queryStrings, setQueryStrings] = useState<{ [field: string]: any } | undefined>(undefined);
 
@@ -50,13 +58,6 @@ const Index = ({ datatable, inspectionCategories, inspectionForms = [] }: IndexP
     const dataTable = useRef<DataTablePaginationAjaxRef>(null);
     const selectInpsectionForm = useRef<DialogSheetRef>(null);
     const editForm = useRef<DialogSheetRef>(null);
-
-    router.on('flash', (event) => {
-        console.log(event);
-        if (event.detail.flash.toast) {
-            // showToast(event.detail.flash.toast);
-        }
-    });
 
     /*** effect ***/
     useEffect(() => {

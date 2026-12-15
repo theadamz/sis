@@ -3,15 +3,19 @@
 namespace App\Repositories;
 
 use App\Enums\CacheKey;
+use App\Enums\InspectionItemResultValue;
+use App\Enums\InspectionItemType;
 use App\Enums\InspectionType;
 use App\Enums\TransactionType;
 use App\Enums\VehicleInspectionStatus;
 use App\Models\Config\Setup\Site;
 use App\Models\DocumentSequence;
 use App\Models\Inspection\InspectionDocument;
+use App\Models\Inspection\InspectionDocumentLog;
 use App\Models\Inspection\InspectionForm;
 use App\Models\Inspection\VehicleInspection;
 use App\Models\Inspection\VehicleInspectionItemCheck;
+use App\Models\User;
 use App\Repositories\Contracts\VehicleInspection as VehicleInspectionContract;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -114,6 +118,14 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                 'coordinate_start' => json_encode($coordinateStart),
             ]);
 
+            // create log
+            $user = User::whereId($inspectedByUserId)->first(['email', 'name']);
+            InspectionDocumentLog::create([
+                'inspection_document_id' => $inspectionDocument->id,
+                'user_id' => $inspectedByUserId,
+                'description' => "{$user->name} ($user->email) created new inspection document {$inspectionDocument->inspection_no}",
+            ]);
+
             return collect([
                 'id' => $vehicleDocument->id,
                 'inspection_document_id' => $inspectionDocument->id,
@@ -175,7 +187,6 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                 },
             ])
             ->first(['id', 'inspection_form_id']);
-        // dd($form);
 
         $inspectionForm = [];
 
@@ -202,7 +213,7 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                     'description' => $section->description,
                     'seq' => $section->seq,
                     'is_separate_page' => $section->is_separate_page,
-                    'inspection_vehicle_form_items' => $section->inspection_vehicle_form_items->map(function ($item) {
+                    'inspection_vehicle_form_item_checks' => $section->inspection_vehicle_form_items->map(function ($item) {
                         return [
                             'id' => $item->id,
                             'description' => $item->description,
@@ -221,10 +232,145 @@ class VehicleInspectionRepository implements VehicleInspectionContract
         return $inspectionForm;
     }
 
-    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): Collection
+    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): ?Collection
     {
-        return VehicleInspectionItemCheck::query()->whereVehicleInspectionId($vehicleInspectionId)->whereInspectionVehicleFormItemId($inspectionVehicleFormItemId)
-            ->first(['id', 'answer', 'remark'])
-            ->toCollection();
+        $data = VehicleInspectionItemCheck::query()->whereVehicleInspectionId($vehicleInspectionId)->whereInspectionVehicleFormItemId($inspectionVehicleFormItemId)
+            ->first(['id', 'vehicle_inspection_id', 'inspection_vehicle_form_item_id', 'result', 'remark']);
+
+        return !empty($data) ? collect($data) : null;
+    }
+
+    public function getInspectionAdditionalFlagAnswer(string $vehicleInspectionId): ?Collection
+    {
+        $data = VehicleInspection::query()->whereId($vehicleInspectionId)
+            ->first(['id', 'eta_to_dest', 'ata_to_dest', 'duration_start', 'duration_end']);
+
+        return !empty($data) ? collect($data) : null;
+    }
+
+    public function saveInspectionItemCheck(
+        string $vehicleInspectionId,
+        string $inspectionVehicleFormItemId,
+        InspectionItemType $inspectionItemType,
+        InspectionItemResultValue $inspectionItemResultValue,
+        string $userId,
+        ?string $inspectionItemResultPicturePath,
+        ?string $remark
+    ): Collection {
+        try {
+            DB::beginTransaction();
+
+            // check if item check already exist
+            $vehicleInspectionItemCheck = VehicleInspectionItemCheck::whereVehicleInspectionId($vehicleInspectionId)->whereInspectionVehicleFormItemId($inspectionVehicleFormItemId);
+            if (!$vehicleInspectionItemCheck->exists()) {
+                // create new inspection item check
+                $vehicleInspectionItemCheck->create([
+                    'vehicle_inspection_id' => $vehicleInspectionId,
+                    'inspection_vehicle_form_item_id' => $inspectionVehicleFormItemId,
+                    'result' => [
+                        'type' => $inspectionItemType->value,
+                        'value' => $inspectionItemResultValue->value,
+                        'picture' => $inspectionItemResultPicturePath,
+                    ],
+                    'remark' => $remark,
+                ]);
+
+                // create log
+                $inspectionDocumentId = VehicleInspection::whereId($vehicleInspectionId)->value('inspection_document_id');
+                $user = User::whereId($userId)->first(['email', 'name']);
+                InspectionDocumentLog::create([
+                    'inspection_document_id' => $inspectionDocumentId,
+                    'user_id' => $userId,
+                    'description' => "{$user->name} ($user->email) created new inspection check",
+                ]);
+            } else {
+                // update inspection item check
+                $vehicleInspectionItemCheck->update([
+                    'result' => [
+                        'type' => $inspectionItemType->value,
+                        'value' => $inspectionItemResultValue->value,
+                        'picture' => $inspectionItemResultPicturePath,
+                    ],
+                    'remark' => $remark,
+                ]);
+
+                // create log
+                $inspectionDocumentId = VehicleInspection::whereId($vehicleInspectionId)->value('inspection_document_id');
+                $user = User::whereId($userId)->first(['email', 'name']);
+                InspectionDocumentLog::create([
+                    'inspection_document_id' => $inspectionDocumentId,
+                    'user_id' => $userId,
+                    'description' => "{$user->name} ($user->email) updated existing inspection check",
+                ]);
+            }
+
+            DB::commit();
+
+            return collect($vehicleInspectionItemCheck->first(['id', 'vehicle_inspection_id', 'inspection_vehicle_form_item_id', 'result', 'remark']));
+        } catch (\Throwable $th) {
+            DB::rollBack();
+
+            throw $th;
+        }
+    }
+
+    public function saveInspectionAdditionalFlagCheck(string $vehicleInspectionId, ?Carbon $ETAToDestination, ?Carbon $ATAToDestination, ?Carbon $durationStart, ?Carbon $durationEnd, string $userId): Collection
+    {
+        try {
+            DB::beginTransaction();
+
+            // get data
+            $vehicleInspection = VehicleInspection::find($vehicleInspectionId);
+
+            // update
+            $vehicleInspection->update([
+                'eta_to_dest' => $ETAToDestination,
+                'ata_to_dest' => $ATAToDestination,
+                'duration_start' => $durationStart,
+                'duration_end' => $durationEnd,
+            ]);
+
+            // check if there was changed from one or more columns
+            if ($vehicleInspection->wasChanged(['eta_to_dest', 'ata_to_dest', 'duration_start', 'duration_end'])) {
+                // create log
+                $inspectionDocumentId = VehicleInspection::whereId($vehicleInspectionId)->value('inspection_document_id');
+                $user = User::whereId($userId)->first(['email', 'name']);
+                InspectionDocumentLog::create([
+                    'inspection_document_id' => $inspectionDocumentId,
+                    'user_id' => $userId,
+                    'description' => "{$user->name} ($user->email) updated additional flags",
+                ]);
+            }
+
+            DB::commit();
+
+            return collect($vehicleInspection);
+        } catch (\Throwable $th) {
+            DB::rollBack();
+
+            throw $th;
+        }
+    }
+
+    public function viewInspection(string $vehicleInspectionId): ?Collection
+    {
+        // get inspection document
+        $vehicleInspeciton = VehicleInspection::whereId($vehicleInspectionId);
+        if (!$vehicleInspeciton->exists()) {
+            return null;
+        }
+
+        // get record
+        $vehicleInspeciton->query()->seelctRaw("id, inspection_document_id, inspection_date, inspection_form_id")->first();
+
+        // get inspection flow
+        $inspectionDocument = InspectionDocument::whereId($vehicleInspeciton->inspection_document_id);
+
+        // variables
+        $data = collect([]);
+
+
+
+        return collect([]);
     }
 }

@@ -17,7 +17,7 @@ export function AppContent({ variant = 'sidebar', children, ...props }: AppConte
     }
 
     return (
-        <main className="mx-auto flex h-full w-full flex-1 flex-col gap-4 rounded-xl" {...props}>
+        <main className="mx-auto flex h-full w-full flex-1 flex-col rounded-xl" {...props}>
             <TooltipProvider>{children}</TooltipProvider>
             <Toaster richColors={true} expand={true} position="top-left" />
             <LoadingDialogModal />

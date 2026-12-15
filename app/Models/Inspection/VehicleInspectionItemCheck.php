@@ -3,8 +3,11 @@
 namespace App\Models\Inspection;
 
 use App\Helpers\GeneralHelper;
+use CalebDW\Laraflake\Casts\AsSnowflake;
 use CalebDW\Laraflake\Concerns\HasSnowflakes;
+use Illuminate\Database\Eloquent\Casts\AsCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Contracts\Activity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -17,6 +20,12 @@ class VehicleInspectionItemCheck extends Model
     public $incrementing = false;
     protected $keyType = 'string';
     protected $guarded = ['created_by', 'updated_by'];
+    protected $casts = [
+        'id' => AsSnowflake::class,
+        'vehicle_inspection_id' => AsSnowflake::class,
+        'inspection_vehicle_form_item_id' => AsSnowflake::class,
+        'result' => AsCollection::class,
+    ];
 
     protected static function boot()
     {
@@ -41,5 +50,15 @@ class VehicleInspectionItemCheck extends Model
     public function beforeActivityLogged(Activity $activity, string $eventName)
     {
         $activity->properties = $activity->properties->merge(GeneralHelper::getAgentInfo());
+    }
+
+    public function vehicle_inspection(): BelongsTo
+    {
+        return $this->belongsTo(VehicleInspection::class);
+    }
+
+    public function inspection_vehicle_form_item(): BelongsTo
+    {
+        return $this->belongsTo(InspectionVehicleFormItem::class);
     }
 }

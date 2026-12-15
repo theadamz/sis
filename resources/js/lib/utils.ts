@@ -1,7 +1,9 @@
 import { compareItems, rankItem } from '@tanstack/match-sorter-utils';
 import { FilterFn, SortingFn, sortingFns } from '@tanstack/react-table';
 import { type ClassValue, clsx } from 'clsx';
+import { fromBlob, ImageFormat } from 'image-resize-compress';
 import { DateTime } from 'luxon';
+import { toast } from 'sonner';
 import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
@@ -53,4 +55,46 @@ export const generateRandomId = (): string => {
 export const capitalizeFirstLetter = (text: string) => {
     if (text.trim() === '') return '';
     return text[0].toUpperCase() + text.slice(1);
+};
+
+export function showToast(type: 'success' | 'error' | 'warning' | 'info', message: string, description?: string) {
+    toast[type](message, { description });
+}
+
+export const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+    });
+};
+
+export const convertImageToFormat = async (
+    file: File,
+    quality: number = 80,
+    maxWidthOrHeight: number = 1920,
+    format: ImageFormat = 'webp',
+    useWorker: boolean = true,
+): Promise<File> => {
+    const blob = await fromBlob(file, {
+        quality: quality,
+        maxWidthOrHeight: maxWidthOrHeight,
+        format: format,
+        worker: useWorker,
+    });
+
+    const extMap: Record<'png' | 'jpeg' | 'webp', string> = {
+        png: 'png',
+        jpeg: 'jpg',
+        webp: 'webp',
+    };
+
+    const baseName = file.name.replace(/\.[^/.]+$/, '');
+    const fileName = `${baseName}.${extMap[format]}`;
+
+    return new File([blob], fileName, {
+        type: blob.type || `image/${format}`,
+        lastModified: Date.now(),
+    });
 };

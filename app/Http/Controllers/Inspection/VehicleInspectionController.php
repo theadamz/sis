@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Inspection;
 
+use App\Data\Inspection\VehicleInspectionAdditionalFlagCheckStoreData;
 use App\Data\Inspection\VehicleInspectionCreateData;
 use App\Data\Inspection\VehicleInspectionItemCheckStoreData;
 use App\Data\Inspection\VehicleInspectionSelectFormData;
 use App\Enums\CacheKey;
+use App\Enums\InspectionItemResultValue;
+use App\Enums\InspectionItemType;
 use App\Enums\InspectionType;
 use App\Enums\VehicleOwnership;
 use App\Http\Controllers\Controller;
@@ -214,9 +217,15 @@ class VehicleInspectionController extends Controller
         return to_route('inspection.vehicle.check', ['vehicleInspectionId' => $vehicleInspection['id']]);
     }
 
+    public function show(Request $request): InertiaResponse
+    {
+        return Inertia::render("inspection/vehicle/show", [
+            'inspectionCategories' => Inertia::defer(fn() => $this->getInspectonCategories())->once(),
+        ]);
+    }
+
     public function check(Request $request, string $vehicleInspectionId): InertiaResponse|RedirectResponse
     {
-        // dd(VehicleInspection::whereId($vehicleInspectionId)->exists());
         if (!VehicleInspection::whereId($vehicleInspectionId)->exists()) {
             // toast
             Inertia::flash([
@@ -230,35 +239,54 @@ class VehicleInspectionController extends Controller
             return to_route('inspection.vehicle.index');
         }
 
-        // dd($this->service->getVehicleInspection(id: $vehicleInspectionId));
         return Inertia::render("inspection/vehicle/check", [
             'vehicleInspectionId' => $vehicleInspectionId,
             'inspectionVehicleForm' => Inertia::defer(fn() => $this->service->getInspectionVehicleFormByInspectionId(vehicleInspectionId: $vehicleInspectionId))->once(),
             'vehicleInspection' => Inertia::defer(fn() => $this->service->getVehicleInspection(id: $vehicleInspectionId))->once(),
-            'itemCheckAnswer' => Inertia::optional(fn() => $this->service->getInspectionCheckAnswer(vehicleInspectionId: $vehicleInspectionId, inspectionVehicleFormItemId: $request->query('inspection_vehicle_form_item')))->once(),
+            'itemCheckAnswer' => Inertia::optional(fn() => $this->service->getInspectionCheckAnswer(vehicleInspectionId: $vehicleInspectionId, inspectionVehicleFormItemId: $request->query('inspection_vehicle_form_item')))->once($request->has('inspection_vehicle_form_item')),
+            'additionalFlagAnswer' => Inertia::optional(fn() => $this->service->getInspectionAdditionalFlagAnswer(vehicleInspectionId: $vehicleInspectionId))->once(),
         ]);
     }
 
     public function checkStore(VehicleInspectionItemCheckStoreData $validated): RedirectResponse
     {
-        dd($validated);
-        $vehicleInspection = $this->service->createInspectionDocument(
-            siteId: Session::get('site_id'),
-            inspectionDate: now(),
-            inspectionFormId: $validated->inspection_form,
-            inspectedByUserId: Auth::id(),
-            gateId: $validated->gate,
-            containerNo: $validated->container_no,
-            sealNo: $validated->seal_no,
-            registeredVehicleId: $validated->registered_vehicle,
-            driverIdNo: $validated->driver_id_no,
-            driverName: $validated->driver_name,
-            driverPhoneNo: $validated->driver_phone_no,
-            arrivalTime: $validated->arrival_time,
+        $itemCheck = $this->service->saveInspectionItemCheck(
+            vehicleInspectionId: $validated->vehicle_inspection,
+            inspectionVehicleFormItemId: $validated->inspection_vehicle_form_item,
+            inspectionItemType: InspectionItemType::tryFrom($validated->result_type),
+            inspectionItemResultValue: InspectionItemResultValue::tryFrom($validated->result_value),
+            inspectionItemResultPicture: $validated->result_picture,
             remark: $validated->remark,
-            inspectionStartedAt: now(),
+            userId: Auth::id(),
         );
 
-        return to_route('inspection.vehicle.check', ['vehicleInspectionId' => $vehicleInspection['id']]);
+        return to_route('inspection.vehicle.check', ['vehicleInspectionId' => $itemCheck['vehicle_inspection_id']]);
+    }
+
+    public function checkStoreAdditionalFlag(VehicleInspectionAdditionalFlagCheckStoreData $validated): RedirectResponse
+    {
+        $additionalFlag = $this->service->saveInspectionAdditionalFlagCheck(
+            vehicleInspectionId: $validated->vehicle_inspection,
+            ETAToDestination: $validated->eta_to_dest,
+            ATAToDestination: $validated->ata_to_dest,
+            durationStart: $validated->duration_start,
+            durationEnd: $validated->duration_end,
+            userId: Auth::id(),
+        );
+
+        return to_route('inspection.vehicle.show', ['id' => $additionalFlag['id']]);
+    }
+
+    public function checkReview(string $vehicleInspectionId): InertiaResponse
+    {
+        $review = $this->service->reviewInspection(
+            vehicleInspectionId: $vehicleInspectionId,
+        );
+
+        return Inertia::render("inspection/vehicle/check", [
+            'vehicleInspectionId' => $vehicleInspectionId,
+            'inspectionVehicleForm' => Inertia::defer(fn() => $this->service->getInspectionVehicleFormByInspectionId(vehicleInspectionId: $vehicleInspectionId))->once(),
+            'vehicleInspection' => Inertia::defer(fn() => $this->service->getVehicleInspection(id: $vehicleInspectionId))->once(),
+        ]);
     }
 }

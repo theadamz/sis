@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\InspectionItemResultValue;
+use App\Enums\InspectionItemType;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -26,5 +28,17 @@ interface VehicleInspection
     ): Collection;
     public function getVehicleInspection(string $id): ?Collection;
     public function getInspectionVehicleFormByInspectionId(string $vehicleInspectionId): Collection;
-    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): Collection;
+    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): ?Collection;
+    public function getInspectionAdditionalFlagAnswer(string $vehicleInspectionId): ?Collection;
+    public function saveInspectionItemCheck(
+        string $vehicleInspectionId,
+        string $inspectionVehicleFormItemId,
+        InspectionItemType $inspectionItemType,
+        InspectionItemResultValue $inspectionItemResultValue,
+        string $userId,
+        ?string $inspectionItemResultPicturePath,
+        ?string $remark
+    ): Collection;
+    public function saveInspectionAdditionalFlagCheck(string $vehicleInspectionId, ?Carbon $ETAToDestination, ?Carbon $ATAToDestination, ?Carbon $durationStart, ?Carbon $durationEnd, string $userId): Collection;
+    public function viewInspection(string $vehicleInspectionId): ?Collection;
 }

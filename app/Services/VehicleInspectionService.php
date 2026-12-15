@@ -2,15 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\InspectionItemResultValue;
+use App\Enums\InspectionItemType;
 use App\Enums\InspectionType;
-use App\Exceptions\GeneralException;
 use App\Models\Inspection\InspectionForm;
+use App\Models\Inspection\VehicleInspectionItemCheck;
 use App\Repositories\Contracts\VehicleInspection;
-use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class VehicleInspectionService
 {
@@ -98,8 +99,95 @@ class VehicleInspectionService
         return $this->repository->getInspectionVehicleFormByInspectionId(vehicleInspectionId: $vehicleInspectionId);
     }
 
-    public function getInspectionCheckAnswer(string $vehicleInspectionId, string $inspectionVehicleFormItemId): Collection
+    public function getInspectionCheckAnswer(string $vehicleInspectionId, ?string $inspectionVehicleFormItemId): ?Collection
     {
+        if (empty($vehicleInspectionId) || empty($inspectionVehicleFormItemId)) return null;
+
         return $this->repository->getInspectionCheckAnswer(vehicleInspectionId: $vehicleInspectionId, inspectionVehicleFormItemId: $inspectionVehicleFormItemId);
+    }
+
+    public function getInspectionAdditionalFlagAnswer(string $vehicleInspectionId): ?Collection
+    {
+        return $this->repository->getInspectionAdditionalFlagAnswer(vehicleInspectionId: $vehicleInspectionId);
+    }
+
+    public function saveInspectionItemCheck(
+        string $vehicleInspectionId,
+        string $inspectionVehicleFormItemId,
+        InspectionItemType $inspectionItemType,
+        InspectionItemResultValue $inspectionItemResultValue,
+        string $userId,
+        ?UploadedFile $inspectionItemResultPicture,
+        ?string $remark
+    ): Collection {
+        // variables
+        $path = null;
+
+        try {
+
+            // get previous answer
+            $prevAnswer = VehicleInspectionItemCheck::whereVehicleInspectionId($vehicleInspectionId)->whereInspectionVehicleFormItemId($inspectionVehicleFormItemId)->value('result');
+
+            // if inspection item result picture not empty then store it
+            if (!empty($inspectionItemResultPicture)) {
+                $path = $inspectionItemResultPicture->storeAs(config('setting.other.path_to_upload'), $inspectionItemResultPicture->hashName(), ['disk' => config('setting.other.file_disk_stored')]);
+            }
+
+            // save inspection check
+            $save = $this->repository->saveInspectionItemCheck(
+                vehicleInspectionId: $vehicleInspectionId,
+                inspectionVehicleFormItemId: $inspectionVehicleFormItemId,
+                inspectionItemType: $inspectionItemType,
+                inspectionItemResultValue: $inspectionItemResultValue,
+                inspectionItemResultPicturePath: $path,
+                remark: $remark,
+                userId: $userId,
+            );
+
+            // if picture from previous answer is not empty then remove the file
+            if (!empty($prevAnswer['picture'])) {
+                Storage::disk(config('setting.other.file_disk_stored'))->delete($prevAnswer['picture']);
+            }
+
+            return $save;
+        } catch (\Throwable $e) {
+            if (!empty($path)) {
+                Storage::disk(config('setting.other.file_disk_stored'))->delete($path);
+            }
+
+            throw $e;
+        }
+    }
+
+    public function saveInspectionAdditionalFlagCheck(
+        string $vehicleInspectionId,
+        ?Carbon $ETAToDestination,
+        ?Carbon $ATAToDestination,
+        ?Carbon $durationStart,
+        ?Carbon $durationEnd,
+        string $userId,
+    ): Collection {
+        try {
+            return $this->repository->saveInspectionAdditionalFlagCheck(
+                vehicleInspectionId: $vehicleInspectionId,
+                ETAToDestination: $ETAToDestination,
+                ATAToDestination: $ATAToDestination,
+                durationStart: $durationStart,
+                durationEnd: $durationEnd,
+                userId: $userId,
+            );
+        } catch (\Throwable $e) {
+            throw $e;
+        }
+    }
+
+    public function reviewInspection(string $vehicleInspectionId): Collection
+    {
+        return collect([]);
+    }
+
+    public function viewInspection(string $vehicleInspectionId): ?Collection
+    {
+        return collect([]);
     }
 }

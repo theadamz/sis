@@ -243,7 +243,22 @@ export interface VehicleInspectionItemCheck {
     id: string;
     vehicle_inspection_id: string;
     inspection_vehicle_form_item_id: string;
-    result: { type: InspectionItemType; value: boolean; photo_file?: string };
+    result: VehicleInspectionItemCheckResult;
+    remark?: string;
+}
+
+export type VehicleInspectionItemCheckResultValue = 'PASS' | 'FAIL' | 'NA';
+export interface VehicleInspectionItemCheckResult {
+    type: InspectionItemType;
+    value: VehicleInspectionItemCheckResultValue;
+    picture?: string | File;
+}
+
+export interface VehicleInspectionItemCheck {
+    id: string;
+    vehicle_inspection_id: string;
+    inspection_vehicle_form_item_id: string;
+    result: VehicleInspectionItemCheckResult;
     remark?: string;
 }
 

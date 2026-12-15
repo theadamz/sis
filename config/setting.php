@@ -39,6 +39,7 @@ return [
     'other' => [
         'max_file_attachment' => 4,
         'max_file_size' => 25600,
+        'file_disk_stored' => 'local',
         'file_doc_attachment_allowed' => ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf', 'csv', 'txt'],
         'file_img_allowed' => ['png', 'jpg', 'jpeg', 'bmp'],
         'path_to_upload' => 'contents',
@@ -55,7 +56,7 @@ return [
         'format_seq_default' => '{prefix}/{site_code}/{year}/{month}/{seq}',
     ],
     'method' => [
-        'allowed' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+        'allowed' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'QUERY']
     ],
     'cache_time' => 60 * 2, // default cache time : 2 menit
     'regxp' => [

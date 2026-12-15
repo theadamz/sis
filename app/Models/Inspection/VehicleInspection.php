@@ -4,6 +4,7 @@ namespace App\Models\Inspection;
 
 use App\Helpers\GeneralHelper;
 use App\Models\Config\Setup\Gate;
+use CalebDW\Laraflake\Casts\AsSnowflake;
 use CalebDW\Laraflake\Concerns\HasSnowflakes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,7 @@ class VehicleInspection extends Model
     protected $keyType = 'string';
     protected $guarded = ['created_by', 'updated_by'];
     protected $casts = [
+        'id' => AsSnowflake::class,
         'inspection_date' => 'date',
         'arrival_time_at_fty' => 'datetime',
         'depart_time_from_fty' => 'datetime',
