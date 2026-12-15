@@ -6,6 +6,7 @@ use App\Enums\InspectionItemResultValue;
 use App\Enums\InspectionItemType;
 use CalebDW\Laraflake\Rules\Snowflake;
 use Illuminate\Http\UploadedFile;
+use Spatie\LaravelData\Attributes\Validation\BooleanType;
 use Spatie\LaravelData\Attributes\Validation\Exists;
 use Spatie\LaravelData\Attributes\Validation\Image;
 use Spatie\LaravelData\Attributes\Validation\Max;
@@ -26,6 +27,7 @@ class VehicleInspectionItemCheckStoreData extends Data
         public ?string $result_value,
         public ?UploadedFile $result_picture,
         public ?string $remark,
+        public bool $remove_picture,
     ) {}
 
     public static function rules(): array
@@ -37,6 +39,7 @@ class VehicleInspectionItemCheckStoreData extends Data
             "result_value" => [new RequiredIf("result_type", [InspectionItemType::SELECT, InspectionItemType::SELECT_PHOTO]), new In(collect(InspectionItemResultValue::cases())->pluck('value')->toArray())],
             "result_picture" => [new Nullable, new RequiredIf("result_type", [InspectionItemType::PHOTO, InspectionItemType::SELECT_PHOTO]), new Image, new Mimes('webp', 'png'), new Max(config('setting.other.max_file_size'))],
             "remark" => [new Nullable, new StringType, new Max(100)],
+            "remove_picture" => [new Required, new BooleanType],
         ];
     }
 

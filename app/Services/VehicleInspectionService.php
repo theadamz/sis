@@ -117,6 +117,7 @@ class VehicleInspectionService
         InspectionItemType $inspectionItemType,
         InspectionItemResultValue $inspectionItemResultValue,
         string $userId,
+        bool $removePicture,
         ?UploadedFile $inspectionItemResultPicture,
         ?string $remark
     ): Collection {
@@ -131,6 +132,10 @@ class VehicleInspectionService
             // if inspection item result picture not empty then store it
             if (!empty($inspectionItemResultPicture)) {
                 $path = $inspectionItemResultPicture->storeAs(config('setting.other.path_to_upload'), $inspectionItemResultPicture->hashName(), ['disk' => config('setting.other.file_disk_stored')]);
+
+                if (!empty($path)) {
+                    $removePicture = false;
+                }
             }
 
             // save inspection check
@@ -142,10 +147,11 @@ class VehicleInspectionService
                 inspectionItemResultPicturePath: $path,
                 remark: $remark,
                 userId: $userId,
+                removePicture: $removePicture,
             );
 
-            // if picture from previous answer is not empty then remove the file
-            if (!empty($prevAnswer['picture'])) {
+            // if picture from previous answer is not empty or removePicture = true then remove the file
+            if ((!empty($prevAnswer['picture']) && !empty($path)) || !empty($prevAnswer['picture']) && $removePicture) {
                 Storage::disk(config('setting.other.file_disk_stored'))->delete($prevAnswer['picture']);
             }
 

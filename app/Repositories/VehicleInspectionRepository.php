@@ -254,10 +254,14 @@ class VehicleInspectionRepository implements VehicleInspectionContract
         InspectionItemType $inspectionItemType,
         InspectionItemResultValue $inspectionItemResultValue,
         string $userId,
+        bool $removePicture,
         ?string $inspectionItemResultPicturePath,
         ?string $remark
     ): Collection {
         try {
+            // get picture
+            $itemCheckResult = VehicleInspectionItemCheck::whereVehicleInspectionId($vehicleInspectionId)->whereInspectionVehicleFormItemId($inspectionVehicleFormItemId)->value('result');
+
             DB::beginTransaction();
 
             // check if item check already exist
@@ -284,12 +288,14 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                     'description' => "{$user->name} ($user->email) created new inspection check",
                 ]);
             } else {
+                $vehicleInspectionItemCheck = $vehicleInspectionItemCheck->first();
+
                 // update inspection item check
                 $vehicleInspectionItemCheck->update([
                     'result' => [
                         'type' => $inspectionItemType->value,
                         'value' => $inspectionItemResultValue->value,
-                        'picture' => $inspectionItemResultPicturePath,
+                        'picture' => empty($itemCheckResult['picture']) ? $inspectionItemResultPicturePath : ($removePicture && !empty($itemCheckResult['picture']) ? null : $itemCheckResult['picture']),
                     ],
                     'remark' => $remark,
                 ]);
@@ -328,6 +334,7 @@ class VehicleInspectionRepository implements VehicleInspectionContract
                 'ata_to_dest' => $ATAToDestination,
                 'duration_start' => $durationStart,
                 'duration_end' => $durationEnd,
+                'inspection_ended_at' => now(),
             ]);
 
             // check if there was changed from one or more columns

@@ -48,6 +48,7 @@ type InputForm = {
     result: VehicleInspectionItemCheckResult;
     result_picture?: string;
     remark?: string;
+    remove_picture: boolean;
 };
 
 type InputFormAdditionalFlag = {
@@ -112,12 +113,13 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
     const { props } = usePage<SharedPageProps>();
 
     /*** inertia js ***/
-    const { data, setData, post, processing, errors, progress, reset } = useForm<Required<InputForm>>({
+    const { data, setData, post, processing, errors, progress, reset, isDirty } = useForm<Required<InputForm>>({
         vehicle_inspection: vehicleInspectionId,
         inspection_vehicle_form_item: '',
         result: { type: InspectionItemType.SELECT, value: 'PASS' },
         result_picture: '',
         remark: '',
+        remove_picture: false,
     });
 
     const additionalFlag = useForm<InputFormAdditionalFlag>({
@@ -129,17 +131,20 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
 
     /*** state ***/
     const [currentSection, setCurrentSection] = useState<InspectionVehicleFormSection>();
-    // const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(1);
-    const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(3);
+    const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(1);
+    // const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(3);
     const [currentItemCheck, setCurrentItemCheck] = useState<InspectionVehicleFormItemCheck>();
-    // const [currentItemCheckIndex, setCurrentItemCheckIndex] = useState<number>(1);
-    const [currentItemCheckIndex, setCurrentItemCheckIndex] = useState<number>(17);
+    const [currentItemCheckIndex, setCurrentItemCheckIndex] = useState<number>(1);
+    // const [currentItemCheckIndex, setCurrentItemCheckIndex] = useState<number>(17);
     const [picturePreview, setPicturePreview] = useState<string>();
     const [isRetriving, setIsRetriving] = useState<boolean>(true);
     const [isAdditionalFlagMode, setIsAdditionalFlagMode] = useState<boolean>(false);
+    const [showAdditionalFlagForm, setShowAdditionalFlagForm] = useState<boolean>(false);
 
     /*** references ***/
     const ETADestionationCalendar = useRef<CalendarDialogRef>(null);
+    const DurationStartCalendar = useRef<CalendarDialogRef>(null);
+    const DurarationEndCalendar = useRef<CalendarDialogRef>(null);
 
     /*** effect ***/
     useEffect(() => {
@@ -171,6 +176,12 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
         setData('result.value', itemCheckAnswer.result.value);
         setData('result.type', itemCheckAnswer.result.type);
         setData('remark', itemCheckAnswer.remark ? itemCheckAnswer.remark : '');
+        if (itemCheckAnswer.result.picture) {
+            const pictureURL = route('content.path', { path: itemCheckAnswer.result.picture as string });
+            setData('result.picture', pictureURL);
+            setPicturePreview(pictureURL);
+        }
+        setData('remove_picture', false);
     }, [itemCheckAnswer]);
 
     /*** events ***/
@@ -245,6 +256,7 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
         }
 
         setIsAdditionalFlagMode(false);
+        setShowAdditionalFlagForm(false);
         reset();
     };
 
@@ -254,9 +266,17 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
         setIsRetriving(true);
 
         if (
-            currentSectionIndex === inspectionVehicleForm.inspection_vehicle_form_sections.length &&
-            currentItemCheckIndex === currentSection.inspection_vehicle_form_item_checks.length
+            currentSectionIndex >= inspectionVehicleForm.inspection_vehicle_form_sections.length &&
+            currentItemCheckIndex >= currentSection.inspection_vehicle_form_item_checks.length
         ) {
+            const lastIndexSection = inspectionVehicleForm.inspection_vehicle_form_sections.length;
+            const getNextSection: InspectionVehicleFormSection = inspectionVehicleForm.inspection_vehicle_form_sections[lastIndexSection - 1];
+            const lastIndexItemCheck = getNextSection.inspection_vehicle_form_item_checks.length;
+            setCurrentSection(getNextSection);
+            setCurrentSectionIndex(lastIndexSection);
+            setCurrentItemCheck(getNextSection.inspection_vehicle_form_item_checks[lastIndexItemCheck - 1]);
+            setCurrentItemCheckIndex(lastIndexItemCheck);
+
             handleGoToAdditionalFlag();
             return;
         }
@@ -279,12 +299,13 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
         if (!inspectionVehicleForm) return;
         setIsRetriving(true);
 
-        let flag = false;
-        if (!inspectionVehicleForm.inspection_vehicle_form_use_eta_dest) flag = true;
-        if (!inspectionVehicleForm.inspection_vehicle_form_use_duration) flag = true;
-        setIsAdditionalFlagMode(flag);
+        let show = false;
+        if (!inspectionVehicleForm.inspection_vehicle_form_use_eta_dest) show = true;
+        if (!inspectionVehicleForm.inspection_vehicle_form_use_duration) show = true;
+        setIsAdditionalFlagMode(show);
+        setShowAdditionalFlagForm(show);
 
-        if (flag) {
+        if (show) {
             router.visit(route('inspection.vehicle.check', { vehicleInspectionId: vehicleInspectionId }), {
                 only: ['additionalFlagAnswer'],
                 preserveUrl: true,
@@ -313,7 +334,6 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
 
         additionalFlag.post(route('inspection.vehicle.check.store-additional-flag', { vehicleInspectionId: vehicleInspectionId }), {
             onSuccess: () => {
-                console.log('sukese');
                 loadingDialog.hide();
             },
             onError: () => {
@@ -335,6 +355,8 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
         // convert to base64 for preview
         const targetFileBase64 = await fileToBase64(newTargetFileFormat);
         setPicturePreview(targetFileBase64);
+
+        setData('remove_picture', false);
 
         loadingDialog.hide();
     };
@@ -519,7 +541,7 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                                                     : 'space-y-2',
                                             )}
                                         >
-                                            {data.result.picture ? (
+                                            {data.result.picture && picturePreview ? (
                                                 <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
                                                     <img src={picturePreview} alt="Picture" className="h-40 w-full object-fill" />
                                                     <Button
@@ -530,6 +552,7 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                                                         onClick={() => {
                                                             setData('result.picture', undefined);
                                                             setPicturePreview(undefined);
+                                                            setData('remove_picture', true);
                                                         }}
                                                     >
                                                         <ImageOff /> Remove Picture
@@ -614,7 +637,7 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                                     {processing && <Spinner message="Saving your progress..." />}
                                     {isRetriving && <Spinner message="Retriving your progress..." />}
 
-                                    {isAdditionalFlagMode && !processing && !isRetriving && (
+                                    {isAdditionalFlagMode && !showAdditionalFlagForm && !processing && !isRetriving && (
                                         <Empty className="border border-dashed">
                                             <EmptyHeader>
                                                 <EmptyMedia variant="icon">
@@ -627,7 +650,13 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                                             </EmptyHeader>
                                         </Empty>
                                     )}
-                                    <FieldSet className={cn(!isAdditionalFlagMode ? 'hidden' : 'animate-in fade-in space-y-4 pt-1 duration-200')}>
+                                    <FieldSet
+                                        className={cn(
+                                            !isAdditionalFlagMode && !showAdditionalFlagForm && !processing && !isRetriving
+                                                ? 'hidden'
+                                                : 'animate-in fade-in space-y-4 pt-1 duration-200',
+                                        )}
+                                    >
                                         <FieldGroup className="grid gap-4">
                                             {inspectionVehicleForm.inspection_vehicle_form_use_eta_dest && (
                                                 <Field>
@@ -703,7 +732,7 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                                                                 type="button"
                                                                 size={'icon'}
                                                                 variant={'outline'}
-                                                                onClick={() => ETADestionationCalendar.current?.open()}
+                                                                onClick={() => DurationStartCalendar.current?.open()}
                                                             >
                                                                 <Calendar1 className="text-muted-foreground" />
                                                             </Button>
@@ -739,7 +768,7 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                                                                 type="button"
                                                                 size={'icon'}
                                                                 variant={'outline'}
-                                                                onClick={() => ETADestionationCalendar.current?.open()}
+                                                                onClick={() => DurarationEndCalendar.current?.open()}
                                                             >
                                                                 <Calendar1 className="text-muted-foreground" />
                                                             </Button>
@@ -794,6 +823,30 @@ const Check = ({ vehicleInspectionId, vehicleInspection, inspectionVehicleForm, 
                 startMonth={DateTime.now().minus({ month: 1 }).toJSDate()}
                 endMonth={DateTime.now().plus({ month: 1 }).toJSDate()}
                 onSelected={(value) => additionalFlag.setData('eta_to_dest', value)}
+                useTime
+            />
+
+            {/* calendar duration start */}
+            <CalendarDialog
+                ref={DurationStartCalendar}
+                title="Duration Start (Datetime)"
+                value={additionalFlag.data.duration_start}
+                className="w-xs"
+                startMonth={DateTime.now().minus({ month: 1 }).toJSDate()}
+                endMonth={DateTime.now().plus({ month: 1 }).toJSDate()}
+                onSelected={(value) => additionalFlag.setData('duration_start', value)}
+                useTime
+            />
+
+            {/* calendar duration end */}
+            <CalendarDialog
+                ref={DurarationEndCalendar}
+                title="Duration End (Datetime)"
+                value={additionalFlag.data.duration_end}
+                className="w-xs"
+                startMonth={DateTime.now().minus({ month: 1 }).toJSDate()}
+                endMonth={DateTime.now().plus({ month: 1 }).toJSDate()}
+                onSelected={(value) => additionalFlag.setData('duration_end', value)}
                 useTime
             />
         </>

@@ -258,6 +258,7 @@ class VehicleInspectionController extends Controller
             inspectionItemResultPicture: $validated->result_picture,
             remark: $validated->remark,
             userId: Auth::id(),
+            removePicture: $validated->remove_picture,
         );
 
         return to_route('inspection.vehicle.check', ['vehicleInspectionId' => $itemCheck['vehicle_inspection_id']]);

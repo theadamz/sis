@@ -36,6 +36,7 @@ interface VehicleInspection
         InspectionItemType $inspectionItemType,
         InspectionItemResultValue $inspectionItemResultValue,
         string $userId,
+        bool $removePicture,
         ?string $inspectionItemResultPicturePath,
         ?string $remark
     ): Collection;
